@@ -248,12 +248,6 @@ export function VisualizerCard({ report }: { report: ReportDetails | null }) {
 
 	const chartChildren = (
 		<>
-			<CartesianGrid
-				vertical={false}
-				strokeDasharray="3 3"
-				className="opacity-20"
-			/>
-
 			<XAxis
 				dataKey="date"
 				tickLine={false}
