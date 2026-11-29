@@ -180,16 +180,11 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     const job = await this.getJobById(id, user);
     const status = job.status.toLowerCase();
 
-    if (status === 'running' || status === 'scraping') {
+    if (status === 'running' || status === 'scraping' || status === 'queued') {
       throw new ConflictException(
         `Job ${id} is ${status}; wait until it finishes or fails`,
       );
     }
-
-    if (status === 'queued') {
-      await this.removeQueuedScrapeJob(id);
-    }
-
     if (!this.scrapeQueue) {
       await this.databaseService.updateJobStatus(job.id, 'Failed');
       throw new ServiceUnavailableException('scrape queue unavailable');
@@ -237,50 +232,13 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     const job = await this.getJobById(id, user);
     const status = job.status.toLowerCase();
 
-    if (status === 'running' || status === 'scraping') {
+    if (status === 'running' || status === 'scraping' || status === 'queued') {
       throw new ConflictException(
         `Job ${id} is ${status}; wait until it finishes or fails`,
       );
     }
-
-    if (status === 'queued') {
-      await this.removeQueuedScrapeJob(job.id);
-    }
-
     await this.databaseService.deleteJob(id, user.org_id);
   }
-
-  private async removeQueuedScrapeJob(jobId: string): Promise<void> {
-    if (!this.scrapeQueue) {
-      throw new ServiceUnavailableException('scrape queue unavailable');
-    }
-
-    try {
-      const removed = await this.scrapeQueue.remove(jobId);
-      if (removed) return;
-
-      // Legacy jobs were enqueued ; https://docs.bullmq.io/guide/jobs/delayed#delayed
-      const jobs = await this.scrapeQueue.getJobs([
-        'waiting',
-        'delayed',
-        'paused',
-      ]);
-
-      const legacy = jobs.find((job) => job.data?.id === jobId);
-      if (legacy) {
-        await legacy.remove();
-        return;
-      }
-
-      this.logger.warn(`No queued scrape job found for ${jobId}`);
-    } catch (err: any) {
-      this.logger.error(`Failed to remove queued job ${jobId}: ${err.message}`);
-      throw new ServiceUnavailableException(
-        'could not remove queued job from scrape queue',
-      );
-    }
-  }
-
   async getJobById(id: string, user: AuthenticatedUser): Promise<JobRecord> {
     const job = await this.databaseService.findJobById(id);
     if (!job || job.org_id !== user.org_id) {
