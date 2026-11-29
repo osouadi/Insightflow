@@ -128,58 +128,7 @@ async def health():
     return {"status": "ok", "service": "analysis-svc"}
 
 
-@app.post("/analyze/sentiment")
-async def analyze_sentiment(payload: SentimentRequest):
-    comments = [{"text": t, "author": "api", "upvotes": 0} for t in payload.comments]
-    scored = score_comments(comments)
-    summary = compute_sentiment_summary(scored)
-    return {
-        "comments": [
-            {
-                "text": c["text"],
-                "compound": c["compound"],
-                "pos": c["pos"],
-                "neg": c["neg"],
-                "neu": c["neu"],
-                "subjectivity": c["subjectivity"],
-                "subjectivity_label": c["subjectivity_label"],
-            }
-            for c in scored
-        ],
-        "summary": summary,
-    }
-
-
-@app.get("/jobs/{job_id}")
-async def get_job_status(job_id: str):
-    job = await get_job(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
-    return {
-        "id": job["id"],
-        "status": job["status"],
-        "target": job["target"],
-        "mode": job["mode"],
-        "created_at": str(job["created_at"]),
-    }
-
-
-@app.get("/jobs/{job_id}/comments")
-async def get_job_comments(job_id: str):
-    comments = await get_comments_by_job(job_id)
-    if not comments:
-        raise HTTPException(
-            status_code=404, detail=f"No comments found for job {job_id}"
-        )
-    return {"job_id": job_id, "count": len(comments), "comments": comments}
-
-
-@app.get("/jobs/{job_id}/report")
-async def get_job_report(job_id: str):
-    report = await get_report_by_job(job_id)
-    if not report:
-        raise HTTPException(status_code=404, detail=f"No report found for job {job_id}")
-    return report
+# for sake of sep testing  ==>  https://github.com/yomazini/ft_transcendence/blob/f739f7761d46d253274bea5bc627055a4c8a04fd/analysis-svc/app/main.py
 
 
 @app.post("/rag/query", response_model=RagQueryResponse)

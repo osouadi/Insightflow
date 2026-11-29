@@ -12,13 +12,6 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.set('trust proxy', 1);
-
-  app.enableCors({
-    origin: process.env.FRONTEND_URL || 'https://localhost',
-    methods: 'GET,HEAD,PATCH,POST,PUT,DELETE,OPTIONS',
-    credentials: true,
-  });
-
   app.useGlobalPipes(
     new ValidationPipe({
       // JSON => DTO instances n apply type conversions
