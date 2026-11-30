@@ -37,7 +37,8 @@ ps:
 re: clean up
 
 recover:
-	sh ./recover.sh
+	chmod +x ./recover.sh
+	./recover.sh
 
 CERT_DIR := nginx/cert
 KEY := $(CERT_DIR)/server.key
