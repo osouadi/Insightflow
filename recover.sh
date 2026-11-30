@@ -1,19 +1,17 @@
 
-#!/bin/bash
-set -euo pipefail
-
-cd "$(dirname "$0")"
+#!/bin/sh
+set -eu
 
 echo "Checking dependencies..."
-SVCS="reporting-svc auth-svc nginx frontend gateway-svc scraper-svc analysis-svc redis prometheus grafana postgres-exporter redis-exporter stripe-mock"
-docker compose up -d --wait vault minio postgres
+SVCS="reporting-svc auth-svc nginx frontend gateway-svc scraper-svc analysis-svc redis prometheus grafana postgres-exporter redis-exporter"
+docker compose up --wait vault minio postgres
 
-echo "Stopping reporting service..."
+echo "Stopping services..."
 docker compose stop $SVCS
 
 echo "Running restore service..."
 
-if docker compose run --rm --no-deps restore-svc; then
+if docker compose run --rm restore-svc; then
     echo "Recovery succeeded."
 else
     echo "Recovery failed."
