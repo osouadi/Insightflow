@@ -91,10 +91,6 @@ class HealthResponse(BaseModel):
     service: str
 
 
-class SentimentRequest(BaseModel):
-    comments: list[str]
-
-
 class RagQueryRequest(BaseModel):
     job_id: str
     query: str
