@@ -98,6 +98,7 @@ class SessionManager:
 		if size == 0:
 			raise RuntimeError("No valid credentials exist")
 		self._reserve_list = deque(range(len(self._buckets)))
+		g.logger.info("Scraper manager: bucket size is [%d]", size)
 
 	async def reserve(self):
 		while (True):
