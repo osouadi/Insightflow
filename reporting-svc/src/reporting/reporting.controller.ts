@@ -35,7 +35,6 @@ export class ReportingController {
 		if (!["JSON", "CSV", "XLSX"].includes(fmt)) {
 			throw new BadRequestException("format must be JSON, CSV or XLSX");
 		}
-		this.metrics.totalExport.inc({ format });
 		const data = await this.reportingService.exportReport(id, header);
 		switch (fmt) {
 			case "JSON":
