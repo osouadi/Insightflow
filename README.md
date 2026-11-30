@@ -116,8 +116,6 @@ Other commands: `make down` (stop, keep the data) · `make clean` (stop and dele
 | Payments      | `stripe test-mode`  + the Stripe Node library                               | demo of paid plans with the real Stripe API shape and no real money                                      |
 | Delivery      | Docker Compose, Make, GitHub Actions (Gitleaks, Docker build)                                    | start with one command; CI checks for secrets and builds the images                                      |
 
-**Why microservices:** each member owns one service from start to end. Python is good for scraping and AI; NestJS is good for the API.
-**Why one PostgreSQL:** relations (users, organizations, jobs) and vectors (RAG) are in the same transactions and filters.
 
 ## Database Schema
 
@@ -184,7 +182,6 @@ When an organization is deleted, its memberships, API key, subscriptions, paymen
 | Module (subject words)                                                           | Type  | Pts | Why we chose it                                        | How we made it                                                                                             | Who           |
 | -------------------------------------------------------------------------------- | ----- | --- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------- |
 | Use a framework for both the frontend and backend                                | Major | 2   | the product needs a rich UI and many APIs              | Next.js; NestJS + FastAPI                                                                                  | all           |
-| Backend as microservices                                                         | Major | 2   | one owner for each service; Python for AI and scraping | 5 services + gateway, REST + Redis queues, one responsibility each                                         | all           |
 | An organization system                                                           | Major | 2   | B2B tool: data belongs to a workspace                  | create / edit / delete organization, add / remove members, isolation for each organization                 | Mehdi         |
 | Advanced permissions system                                                      | Major | 2   | some users run jobs, other users only read             | Admin / Analyst / Viewer, user CRUD by Admin, guards, UI changes for each role                             | Mehdi         |
 | Real-time features (WebSockets)                                                  | Major | 2   | the job status changes while the user looks            | Socket.IO, Redis pub/sub, a room for each organization, reconnection                                       | Youssef       |
