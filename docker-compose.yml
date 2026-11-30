@@ -31,11 +31,12 @@ services:
     container_name: nginx
     image: nginx-waf
     build: ./nginx
-    ports: ["127.0.0.1:${HTTP_PORT:-8080}:${HTTP_PORT:-8080}"]
+    ports: ["${HTTP_PORT:-8080}:${HTTP_PORT:-8080}"]
     environment:
       ALLOWED_METHODS: "GET POST PATCH DELETE PUT"
       BLOCKING_PARANOIA: "2"
       DETECTION_PARANOIA: "2"
+      DOMAIN_NAME: ${DOMAIN_NAME:-localhost}
     depends_on: [gateway-svc, frontend, auth-svc, reporting-svc, grafana]
     volumes:
       - "./nginx/cert:/etc/nginx/ssl:ro"
@@ -87,7 +88,6 @@ services:
     image: auth-svc
     build: ./auth-svc
     expose: ["3002"]
-    ports: ["127.0.0.1:3002:3002"]
     environment:
       STRIPE_PREMIUM_PRICE_ID: ${STRIPE_PREMIUM_PRICE_ID}
       STRIPE_EXTRA_PRICE_ID: ${STRIPE_EXTRA_PRICE_ID}
@@ -254,16 +254,6 @@ services:
     networks: [ft_network]
     restart: unless-stopped
 
-  redisinsight:
-    container_name: redisinsight
-    image: redis/redisinsight:latest
-    ports: ["127.0.0.1:5540:5540"]
-    volumes: ["redisinsight_data:/data"]
-    depends_on:
-      redis: { condition: service_healthy }
-    networks: [ft_network]
-    restart: unless-stopped
-
   vault:
     container_name: vault
     image: vault-prod
@@ -357,18 +347,6 @@ services:
       timeout: 3s
       retries: 30
 
-    networks: [ft_network]
-    restart: unless-stopped
-
-  pgadmin:
-    image: dpage/pgadmin4:9
-    container_name: pgadmin
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
-    ports: ["127.0.0.1:5050:80"]
-    depends_on:
-      postgres: { condition: service_healthy }
     networks: [ft_network]
     restart: unless-stopped
  
