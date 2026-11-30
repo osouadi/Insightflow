@@ -1,6 +1,7 @@
 import math
 
 
+# https://freetext.ai/docs/sentiment-impact-score
 def compute_impact_score(comment: dict) -> float:
     upvotes = max(0, int(comment.get("upvotes", 0)))
     compound = abs(float(comment.get("compound", 0.0)))
