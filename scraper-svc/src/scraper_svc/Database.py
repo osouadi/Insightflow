@@ -1,13 +1,12 @@
 import scraper_svc.globals as g
-from sqlalchemy import Engine, create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy import URL
 
 
 
 class Database:
-	_engine: Engine | None
-	_SessionLocal: sessionmaker[Session] | None
+	_engine: AsyncEngine | None
+	_SessionLocal: async_sessionmaker[AsyncSession] | None
 
 	class DatabaseError(Exception):
 		pass
@@ -19,8 +18,8 @@ class Database:
 	def init_database(self, url: URL) -> None:
 		self._log("Initializing database")
 
-		self._engine = create_engine(url)
-		self._SessionLocal = sessionmaker(
+		self._engine = create_async_engine(url)
+		self._SessionLocal = async_sessionmaker(
 			bind=self._engine,
 			expire_on_commit=False,
 		)
@@ -33,11 +32,11 @@ class Database:
 
 	def get_session(self):
 		if self._SessionLocal is None:
-			self._error("Session local is not initialized")
+			self._error("AsyncSession local is not initialized")
 		return (self._SessionLocal())
 
-	def close(self):
+	async def close(self):
 		if self._engine:
-			self._engine.dispose()
+			await self._engine.dispose()
 	
 
