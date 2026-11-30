@@ -3,7 +3,7 @@ import bullmq as bmq
 import scraper_svc.globals as g
 from typing import cast, Any
 from uuid import uuid4
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select,exists, update, delete
 from scraper_svc.models import Job, Jobstatuses, Jobmodes, SubJob
 from scraper_svc.helpers import (
@@ -27,7 +27,7 @@ ANALYSIS_QUEUE=os.getenv("ANALYSIS_QUEUE", 'analyze-job')
 COMMENTS_LIMIT=os.getenv('COMMENTS_LIMIT', "0")
 
 class WorkerData:
-	session: Session | None
+	session: AsyncSession | None
 	job_id:str
 	data: list | dict | None
 	state: WorkerState
@@ -66,9 +66,9 @@ class ServiceWorker:
 			{'connection': g.REDIS_URL}
 		)	
 
-	def validate_job(self, job_data: WorkerData):
+	async def validate_job(self, job_data: WorkerData):
 		job_data.session = g.db.get_session()
-		result = job_data.session.scalar(
+		result = await job_data.session.scalar(
 			select(exists().where(Job.id == job_data.job_id))
 		)
 		if result:
@@ -85,9 +85,11 @@ class ServiceWorker:
 	
 		try:
 
-			self.validate_job(job_data)
+			await self.validate_job(job_data)
+			if job_data.session is None:
+				raise BadJobError("Impossible situation")
 			await update_job_status(job_data.session, job_data.job_id, Jobstatuses.SCRAPING.value)
-			mode = get_job(job_data.session, job_data.job_id).mode.value
+			mode = (await get_job(job_data.session, job_data.job_id)).mode.value
 
 			i = job_data.state
 			while (i < WorkerState.DONE):
@@ -100,7 +102,8 @@ class ServiceWorker:
 			g.scraper_jobs_total.labels("done").inc()
 
 		except BadJobError as bje:
-			safe_rollback(job_data.session)
+			if job_data.session is not None:
+				await safe_rollback(job_data.session)
 			
 			g.logger.error("Scrape worker: %s", bje)
 			g.scraper_jobs_total.labels("failed").inc()
@@ -109,7 +112,8 @@ class ServiceWorker:
 			raise bmq.UnrecoverableError(str(bje)) from bje
 
 		except Exception as e:
-			safe_rollback(job_data.session)
+			if job_data.session is not None:
+				await safe_rollback(job_data.session)
 			attempts = job.attemptsMade
 			max_attempts = job.opts.get("attempts", 1) - 1
 			g.logger.warning(
@@ -135,14 +139,14 @@ class ServiceWorker:
 				pass
 			if job_data.session:
 				self.log(f"closed database session")
-				safe_cleanup(job_data.session)
+				await safe_cleanup(job_data.session)
 
 	async def scrape(self, data: WorkerData) -> WorkerState:
 		if (data.session == None):
 			raise RuntimeError("Impossible action error")
 
 		self.log(f"Scraping job {data.job_id}")
-		job = get_job(data.session, data.job_id)
+		job = await get_job(data.session, data.job_id)
 
 		if job.mode == Jobmodes.POST:
 			valid_post_url(job.target)
@@ -167,7 +171,7 @@ class ServiceWorker:
 			)
 			data.session.add(job)
 			last_id = job.id
-		data.session.commit()
+		await data.session.commit()
 		data.data = {"id": last_id}
 		return WorkerState.SCRAPE_SUBJOB
 
@@ -176,7 +180,7 @@ class ServiceWorker:
 			raise RuntimeError("Impossible action error")
 		subjob_id = data.data.get("id", "missing")
 		self.log(f"Scrape SubJob {subjob_id}")
-		job = get_subjob(data.session, subjob_id)
+		job = await get_subjob(data.session, subjob_id)
 		url = valid_post_url(job.url)
 		result = await scrape(url, {'limit': int(COMMENTS_LIMIT)})
 		data.data["data"] = normalize_post(result)
@@ -187,13 +191,13 @@ class ServiceWorker:
 			raise RuntimeError("Impossible action error")
 		subjob_id = data.data.get("id", "missing")
 		self.log(f"Save SubJob {subjob_id} data")
-		next_id = data.session.execute(
+		next_id = (await data.session.execute(
 			update(SubJob)
 			.where(SubJob.id == subjob_id)
 			.values(data=data.data["data"])
 			.returning(SubJob.next_id)
-		).scalar_one()
-		data.session.commit()
+		)).scalar_one()
+		await data.session.commit()
 		if next_id:
 			data.data = {"id": next_id}
 			return WorkerState.SCRAPE_SUBJOB
@@ -206,21 +210,21 @@ class ServiceWorker:
 			raise RuntimeError("Impossible action error")
 		comment_count = 0
 		self.log(f"Start inserting {data.job_id} job")
-		ids = data.session.execute(
+		ids = (await data.session.execute(
 			select(SubJob.id)
 			.where(SubJob.job_id == data.job_id)
-		).scalars().all()
+		)).scalars().all()
 		for sjob_id in ids:
-			job_data = data.session.execute(
+			job_data = (await data.session.execute(
 				select(SubJob.data).where(SubJob.id == sjob_id)
-			).scalar_one()
+			)).scalar_one()
 			if job_data is None:
 				continue
-			comment_count += insert_comments(data.session, data.job_id, None, cast(dict, job_data))
-		data.session.execute(
+			comment_count += await insert_comments(data.session, data.job_id, None, cast(dict, job_data))
+		await data.session.execute(
 			delete(SubJob).where(SubJob.job_id == data.job_id)
 		)
-		data.session.commit()
+		await data.session.commit()
 		g.scraper_comments_total.inc(comment_count)
 		return WorkerState.DONE
 

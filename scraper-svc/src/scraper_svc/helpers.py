@@ -1,9 +1,9 @@
 import enum,hashlib, json
 import scraper_svc.globals as g
-from curl_cffi import requests, Response
+from curl_cffi import Response
 from typing import Any
 from uuid import uuid4
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import update, select, and_
 from scraper_svc.models import Comments, Jobmodes, Job, SubJob, Jobmodes
 
@@ -127,15 +127,15 @@ def normalize_posts(data:dict):
 
 # Database Insertion
 
-def insert_comments(session:Session, job_id:str, parent_id: str | None, data: dict) -> int:
+async def insert_comments(session:AsyncSession, job_id:str, parent_id: str | None, data: dict) -> int:
 	comment_count = 0
 	hashed_data = hashlib.sha256(json.dumps({k: data[k] for k in ("body", "upvotes")}, sort_keys=True).encode("utf-8")).hexdigest()
-	comment: Comments | None = session.execute(
+	comment: Comments | None = (await session.execute(
 		select(Comments).where(and_(
 			Comments.job_id == job_id,
 			Comments.reddit_id == data["reddit_id"]
 		))
-	).scalar_one_or_none()
+	)).scalar_one_or_none()
 	if (comment):
 		if (hashed_data != comment.hash):
 			comment.hash = hashed_data
@@ -154,51 +154,51 @@ def insert_comments(session:Session, job_id:str, parent_id: str | None, data: di
 		)
 		session.add(comment)
 	for comment_data in data["children"]:
-		comment_count += insert_comments(session, job_id, comment.id, comment_data)
+		comment_count += await insert_comments(session, job_id, comment.id, comment_data)
 	return comment_count + 1
 
-async def update_job_status(session: Session, job_id: str, job_status: str,error:str | None = None):
-	j_id = session.execute(
+async def update_job_status(session: AsyncSession, job_id: str, job_status: str,error:str | None = None):
+	j_id = (await session.execute(
 		update(Job)
 		.where(Job.id == job_id)
 		.values(status=job_status)
 		.returning(Job.id)
-	).scalar_one_or_none()
+	)).scalar_one_or_none()
 	if j_id is None:
 		raise BadJobError("job doesn't exist")
-	session.commit()
+	await session.commit()
 	await g.events.publish(job_id, job_status, error)
 
 # get from db
 
-def get_job(session: Session, job_id:str) -> Job:
-	job = (session.get(Job, job_id))
+async def get_job(session: AsyncSession, job_id:str) -> Job:
+	job = await session.get(Job, job_id)
 	if job is None:
 		raise BadJobError(f"Job [{job_id}] doesn't exist")
 	return (job)
 
-def get_subjob(session: Session, job_id:str) -> SubJob:
-	job = session.get(SubJob, job_id)
+async def get_subjob(session: AsyncSession, job_id:str) -> SubJob:
+	job = await session.get(SubJob, job_id)
 	if job is None:
 		raise BadJobError(f"SubJob [{job_id}] doesn't exist")
 	return (job)
 
 # save cleanup
 
-async def safe_update_job_status(session: Session, job_id: str, job_status: str,error:str | None = None):
+async def safe_update_job_status(session: AsyncSession, job_id: str, job_status: str,error:str | None = None):
 	try:
 		await update_job_status(session, job_id, job_status, error)
 	except:
 		pass
 
-def safe_rollback(session: Session):
+async def safe_rollback(session: AsyncSession):
 	try:
-		session.rollback()
+		await session.rollback()
 	except Exception:
 		pass
 
-def safe_cleanup(session: Session):
+async def safe_cleanup(session: AsyncSession):
 	try:
-		session.close()
+		await session.close()
 	except Exception:
 		pass
