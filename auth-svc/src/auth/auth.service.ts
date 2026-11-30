@@ -309,6 +309,9 @@ export class AuthService {
 			if (error.code === 'P2003') {
 				throw new BadRequestException('This organization no longer exists');
 			}
+			if (this.prisma.lock_conflict(error)) {
+				throw new ConflictException('Busy, please try again');
+			}
 			throw error;
 		}
 	}
@@ -451,35 +454,42 @@ export class AuthService {
 
 		const orgId = user.user_roles_organization[0].org_id;
 
-		await this.prisma.$transaction(async (tx) => {
-			await this.prisma.lock_organization(tx, orgId);
+		try {
+			await this.prisma.$transaction(async (tx) => {
+				await this.prisma.lock_organization(tx, orgId);
 
-			const membership = await tx.role_and_organization.findFirst({
-				where: { user_id: userId, org_id: orgId },
-			});
-			if (!membership) { throw new UnauthorizedException(); }
-
-			const members = await tx.role_and_organization.count({
-				where: { org_id: orgId },
-			});
-
-			if (members === 1) {
-				await tx.organization.delete({ where: { id: orgId } });
-				await tx.user.delete({ where: { id: userId } });
-				return;
-			}
-
-			if (membership.role === 'Admin') {
-				const admins = await tx.role_and_organization.count({
-					where: { org_id: orgId, role: 'Admin' },
+				const membership = await tx.role_and_organization.findFirst({
+					where: { user_id: userId, org_id: orgId },
 				});
-				if (admins === 1) {
-					throw new BadRequestException('An organization must keep at least one Admin');
-				}
-			}
+				if (!membership) { throw new UnauthorizedException(); }
 
-			await tx.user.delete({ where: { id: userId } });
-		});
+				const members = await tx.role_and_organization.count({
+					where: { org_id: orgId },
+				});
+
+				if (members === 1) {
+					await tx.organization.delete({ where: { id: orgId } });
+					await tx.user.delete({ where: { id: userId } });
+					return;
+				}
+
+				if (membership.role === 'Admin') {
+					const admins = await tx.role_and_organization.count({
+						where: { org_id: orgId, role: 'Admin' },
+					});
+					if (admins === 1) {
+						throw new BadRequestException('An organization must keep at least one Admin');
+					}
+				}
+
+				await tx.user.delete({ where: { id: userId } });
+			});
+		} catch (error: any) {
+			if (this.prisma.lock_conflict(error)) {
+				throw new ConflictException('Busy, please try again');
+			}
+			throw error;
+		}
 
 		await this.denylist.revokeUser(userId);
 		await this.mail.sendDeletionReceipt(user.email);
