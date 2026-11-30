@@ -1,6 +1,7 @@
 import os, hvac, json
 import scraper_svc.globals as g
 from sqlalchemy import URL
+from typing import cast
 
 DB_DRIVER=os.getenv('DB_DRIVER', "postgresql+psycopg") 
 DB_DNS=os.getenv('DB_DNS', "postgres")
@@ -12,7 +13,8 @@ VAULT_URL=f"http://{VAULT_DNS}:8200"
 class Settings:
 	_client: hvac.Client
 	_url: URL | None
-	_session: str
+	_api_creds: list[tuple[str | None, str | None]]
+	_sessions: list[str | None]
 	_role_id: str
 	_secret_id: str
 
@@ -24,7 +26,8 @@ class Settings:
 		self._role_id = ""
 		self._secret_id = ""
 		self._url = None
-		self._sessions = ""
+		self._sessions = []
+		self._api_creds = []
 
 	def _load(self) -> None:
 		self._log("Loading Vault AppRole credentials")
@@ -48,15 +51,20 @@ class Settings:
 			self._error(f"failed to authenticate with vault")
 
 
-	def _init_sessions(self) -> None:
+	def _init_session(self) -> None:
 		secret = self._client.secrets.kv.v2.read_secret_version(
 			path='scraper-svc',
 			mount_point='secret',
 			raise_on_deleted_version=True
 		) 
 
-		data = secret["data"]["data"]["session"]
-		self._sessions = str(data)
+		data: dict[str,str] = cast(dict[str,str], secret["data"]["data"])
+
+		count = int(data.get("session_count"))
+		for i in range(1, count + 1):
+			self._sessions.append(data.get(f"session_{i}"))
+			self._api_creds.append((data.get(f"client_id_{i}"), data.get(f"client_secret_{i}")))
+
 
 	def _init_database(self) -> None:
 		secret = self._client.secrets.kv.v2.read_secret_version(
@@ -78,7 +86,7 @@ class Settings:
 		self._log("Getting application secrets")
 
 		try:
-			self._init_sessions()
+			self._init_session()
 			self._init_database()
 		except Exception:
 			self._error(f"failed to get secrets")
@@ -106,8 +114,11 @@ class Settings:
 	def _error(self, msg:str):
 		raise self.SettingError(f"Settings: {msg}")
 
-	def get_session(self) -> str:
+	def get_sessions(self) -> list[str | None]:
 		return (self._sessions)
+
+	def get_api_creds(self) -> list[tuple[str | None, str | None]]:
+		return self._api_creds
 
 	def get_database_url(self) -> URL:
 		if self._url is None:
