@@ -27,7 +27,7 @@ export class OrgController {
 	@HttpCode(204)
 	@UseGuards(JwtGuard)
 	deleteOrg(@Param('id', ParseUUIDPipe) id: string, @Req() req) {
-		return this.orgService.delete(id, req.user.org_id,req.user.role);
+		return this.orgService.delete(id, req.user.org_id, req.user.role, req.user.sub);
 	}
 
 	@Get(':id/members')

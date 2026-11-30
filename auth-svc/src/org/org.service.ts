@@ -6,6 +6,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UpdateMemberDto } from './dto/update-member.dto';
 import { BillingService } from './billing.service';
 import { TokenDenylist } from '../auth/token-denylist.service';
+import { cancelOrgSubscription } from './cancel-subscription';
 
 @Injectable()
 export class OrgService {
@@ -52,10 +53,12 @@ export class OrgService {
 		}	
 	}
 
-	async delete(id: string, userOrgId: string, role: string) {
+	async delete(id: string, userOrgId: string, role: string, userId: string) {
 		if (id !== userOrgId) { throw new NotFoundException();  }
 		if (role !== 'Admin') { throw new ForbiddenException();  }
-		
+
+		await cancelOrgSubscription(this.billing, { userId, organizationId: id, role });
+
 		let members: { user_id: string }[];
 		try {
 			members = await this.prisma.$transaction(async (tx) => {
