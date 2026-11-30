@@ -22,11 +22,11 @@ export class BackupsService {
 	) {
 		if (
 			!fs.existsSync(
-				this.configService.getOrThrow<string>("BACKUP_DIR", "/backups"),
+				this.configService.getOrThrow<string>("BACKUP_DIR", "/tmp/backups"),
 			)
 		) {
 			fs.mkdirSync(
-				this.configService.getOrThrow<string>("BACKUP_DIR", "/backups"),
+				this.configService.getOrThrow<string>("BACKUP_DIR", "/tmp/backups"),
 				{ recursive: true },
 			);
 		}
@@ -95,7 +95,7 @@ export class BackupsService {
 		const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
 		const fileName = `${database}_${timestamp}.dump`;
 		const filePath = path.join(
-			this.configService.getOrThrow<string>("BACKUP_DIR", "/backups"),
+			this.configService.getOrThrow<string>("BACKUP_DIR", "/tmp/backups"),
 			`${database}_${timestamp}.dump`,
 		);
 		const shaPath = `${filePath}.hmac`;

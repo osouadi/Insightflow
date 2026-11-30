@@ -22,7 +22,7 @@ export class MinioService {
 	async uploadFromDisk(fileName: string): Promise<string> {
 		const dir = this.configService.getOrThrow<string>(
 			"BACKUP_DIR",
-			"/backups",
+			"/tmp/backups",
 		);
 		const filePath = join(dir, basename(fileName));
 		if (!existsSync(filePath)) {
