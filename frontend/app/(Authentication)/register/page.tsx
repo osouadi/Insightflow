@@ -3,23 +3,28 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
 import { AuthCard } from "@/components/auth/auth-card";
 import { AuthFooter } from "@/components/auth/auth-footer";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { PasswordInput } from "@/components/auth/password-input";
 import { SocialLogin } from "@/components/auth/social-login";
-
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
-import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, MAX_EMAIL_LENGTH, MAX_ORG_NAME_LENGTH, isValidEmail, register, saveToken, homePath } from "@/lib/auth";
-
 import { RedirectIfLoggedIn } from "@/components/auth/redirect-if-logged-in";
+import {
+	MIN_PASSWORD_LENGTH,
+	MAX_PASSWORD_LENGTH, 
+	MAX_EMAIL_LENGTH,
+	MAX_ORG_NAME_LENGTH,
+	isValidEmail,
+	register,
+	saveToken,
+	homePath
+} from "@/lib/auth";
 
 const MIN_ORG_DESCRIPTION_CHARS = 100;
 const MAX_ORG_DESCRIPTION_CHARS = 200;
@@ -79,21 +84,17 @@ export default function RegisterPage() {
 
 	return (
 		<AuthLayout>
-			{/* each time someone lands on /login or /register, it checks for a valid token, and if there is one, sends them to their dashboard. */}
 			<RedirectIfLoggedIn />
 			<AuthCard>
 				<AuthHeader
 					title="Create Your Account"
 					description="Start transforming customer conversations into actionable insights."
 				/>
-
 				<form className="space-y-6" onSubmit={handleSubmit} noValidate>
 					<div className="space-y-2">
-
 						<Label htmlFor="orgName">
 							Organization Name
 						</Label>
-
 						<Input
 							id="orgName"
 							maxLength={MAX_ORG_NAME_LENGTH}
@@ -107,18 +108,14 @@ export default function RegisterPage() {
 						/>
 					</div>
 					<div className="space-y-2">
-
 						<div className="flex items-center justify-between">
-
 							<Label htmlFor="orgDescription">
 								Organization Description
 							</Label>
 							<span aria-live="polite" className="text-xs font-medium text-muted-foreground">
 								{orgDescription.length}/{MAX_ORG_DESCRIPTION_CHARS}
 							</span>
-
 						</div>
-
 						<Textarea
 							id="orgDescription"
 							name="orgDescription"
@@ -131,14 +128,11 @@ export default function RegisterPage() {
 							required
 						/>
 					</div>
-
 					{/* Email */}
 					<div className="space-y-2">
-
 						<Label htmlFor="email">
 							Email Address
 						</Label>
-
 						<Input
 							id="email"
 							maxLength={MAX_EMAIL_LENGTH}
@@ -152,14 +146,11 @@ export default function RegisterPage() {
 							required
 						/>
 					</div>
-
 					{/* Password */}
 					<div className="space-y-2">
-
 						<Label htmlFor="password">
 							Password
 						</Label>
-
 						<PasswordInput
 							id="password"
 							maxLength={MAX_PASSWORD_LENGTH}
@@ -172,15 +163,11 @@ export default function RegisterPage() {
 							required
 						/>
 					</div>
-
 					{/* Confirm Password */}
-
 					<div className="space-y-2">
-
 						<Label htmlFor="confirmPassword">
 							Confirm Password
 						</Label>
-
 						<PasswordInput
 							id="confirmPassword"
 							maxLength={MAX_PASSWORD_LENGTH}
@@ -192,9 +179,7 @@ export default function RegisterPage() {
 							disabled={loading}
 							required
 						/>
-
 					</div>
-
 					{/* Terms */}
 					<div className="flex items-start space-x-2">
 						<Checkbox
@@ -224,19 +209,13 @@ export default function RegisterPage() {
 							</Link>
 							.
 						</Label>
-
 					</div>
-
-					{/* Error (only shown when there is one) */}
-
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}
 						</p>
 					)}
-
 					{/* Submit */}
-
 					<Button
 						type="submit"
 						className="w-full"
@@ -245,11 +224,8 @@ export default function RegisterPage() {
 					>
 						{loading ? "Creating account..." : "Create Account"}
 					</Button>
-
 				</form>
-
 				<SocialLogin />
-
 				<AuthFooter
 					text="Already have an account?"
 					linkText="Sign in"

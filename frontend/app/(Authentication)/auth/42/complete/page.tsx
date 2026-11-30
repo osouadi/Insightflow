@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
 import { AuthCard } from "@/components/auth/auth-card";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { AuthLayout } from "@/components/auth/auth-layout";
@@ -13,15 +12,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
 import { completeFortyTwoSignup, saveToken, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, MAX_ORG_NAME_LENGTH, homePath } from "@/lib/auth";
 import { PasswordInput } from "@/components/auth/password-input";
 
 const MIN_ORG_DESCRIPTION_CHARS = 100;
 const MAX_ORG_DESCRIPTION_CHARS = 200;
 
-/** Second half of a first-time 42 signup: /auth/42/complete#signup_token=<jwt>.
- *  No account exists yet — it is created only when this form is submitted. */
 export default function FortyTwoCompletePage() {
 	const router = useRouter();
 
@@ -90,13 +86,11 @@ export default function FortyTwoCompletePage() {
 					title="One Last Step"
 					description="Tell us about your organization to finish signing up with 42."
 				/>
-
 				<form className="space-y-6" onSubmit={handleSubmit} noValidate>
 					<div className="space-y-2">
 						<Label htmlFor="orgName">
 							Organization Name
 						</Label>
-
 						<Input
 							id="orgName"
 							maxLength={MAX_ORG_NAME_LENGTH}
@@ -109,7 +103,6 @@ export default function FortyTwoCompletePage() {
 							required
 						/>
 					</div>
-
 					<div className="space-y-2">
 						<div className="flex items-center justify-between">
 							<Label htmlFor="orgDescription">
@@ -119,7 +112,6 @@ export default function FortyTwoCompletePage() {
 								{orgDescription.length}/{MAX_ORG_DESCRIPTION_CHARS}
 							</span>
 						</div>
-
 						<Textarea
 							id="orgDescription"
 							name="orgDescription"
@@ -132,7 +124,6 @@ export default function FortyTwoCompletePage() {
 							required
 						/>
 					</div>
-
 					<div className="space-y-2">
 						<Label htmlFor="password">Password</Label>
 						<PasswordInput
@@ -147,7 +138,6 @@ export default function FortyTwoCompletePage() {
 							required
 						/>
 					</div>
-
 					<div className="space-y-2">
 						<Label htmlFor="confirmPassword">Confirm Password</Label>
 						<PasswordInput
@@ -162,7 +152,6 @@ export default function FortyTwoCompletePage() {
 							required
 						/>
 					</div>
-
 					<div className="flex items-start space-x-2">
 						<Checkbox
 							id="terms"
@@ -192,13 +181,11 @@ export default function FortyTwoCompletePage() {
 							.
 						</Label>
 					</div>
-
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}
 						</p>
 					)}
-
 					<Button
 						type="submit"
 						className="w-full"

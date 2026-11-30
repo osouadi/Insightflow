@@ -34,19 +34,10 @@ export function isValidEmail(email: string): boolean {
 	return EMAIL_PATTERN.test(email);
 }
 
-export function login(
-	email: string,
-	password: string,
-): Promise<AuthResponse | TwoFactorChallenge> /** this is a return type. It says "this function returns a Promise that will eventually deliver an AuthResponse" */
-{
-	/** @MEHDIJAD @note ⚠️ it calls a helper post that sends a POST request to a URL with a JSON body, and returns the reply as a Promise. <AuthResponse> tells TypeScript what shape that reply has. */
+export function login( email: string, password: string): Promise<AuthResponse | TwoFactorChallenge> {
 	return post<AuthResponse | TwoFactorChallenge>("/api/auth/login", { email, password });
-
-	/** @note  shorthand property syntax: since the variables are already named email and password, this is equivalent to writing { email: email, password: password }. */
 }
 
-/* POST /api/auth/2fa/verify */
-/* [frontend]{token from login|42login + code inserted} ➞ [BOX] ➞ AuthResponse */
 export function verifyTwoFactor(two_factor_token: string, code: string): Promise<AuthResponse> {
 	return post<AuthResponse>("/api/auth/2fa/verify", {two_factor_token, code});
 }
@@ -55,7 +46,7 @@ export function register(
 	email: string,
 	password: string,
 	org_name: string,
-	org_description: string,
+	org_description: string
 ): Promise<AuthResponse> 
 {
 	return post<AuthResponse>("/api/auth/signup", {
@@ -80,11 +71,7 @@ export function completeFortyTwoSignup(
 	});
 }
 
-/** @note the invited person has no account yet: the invite token from the email link is their proof, and the account is created by this call. */
-export function acceptInvite(
-	invite_token: string,
-	password: string,
-): Promise<AuthResponse> {
+export function acceptInvite( invite_token: string, password: string): Promise<AuthResponse> {
 	return post<AuthResponse>("/api/auth/invite/accept", {
 		invite_token,
 		password,
@@ -105,11 +92,10 @@ export function resetPassword(
 	})
 }
 
-/** ⚠️ the one real network call */
 async function post<T>(path: string, body: unknown): Promise<T> {
-	let response: Response; /** @note Response is a built-in browser type describing a fetch reply. */
+	let response: Response;
+
 	try {
-		/** fetch is a built-in browser function that sends an HTTP request. */
 		response = await fetch(path, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -118,11 +104,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 	} catch {
 		throw new Error("Could not reach the server. Please try again.");
 	}
-	/**
-	 * this catch only fires for network-level failures: DNS resolution failure, the server being completely unreachable, the browser being offline. A normal HTTP error response (401, 404, 500) does not throw here — fetch resolves successfully even for error status codes; that's handled separately below.
-	 */
 
-	/** — parses the response body as JSON, itself returning a Promise, hence the await. */
 	const data = await response.json().catch(() => null);
 	if (!response.ok) {
 		throw new Error(Array.isArray(data?.message) ? data.message.join(", ") : data?.message ?? "Something went wrong. Please try again.");
@@ -130,7 +112,6 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 	return data as T;
 }
 
-/** Token storage */
 export function saveToken(token: string, remember: boolean): void {
 	localStorage.removeItem(TOKEN_KEY);
 	sessionStorage.removeItem(TOKEN_KEY);
@@ -138,13 +119,11 @@ export function saveToken(token: string, remember: boolean): void {
 	storage.setItem(TOKEN_KEY, token);
 }
 
-/** Header to send with every request to a protected route. */
 export function authHeaders(): Record<string, string> {
 	const token = getToken();
 	return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-/** The logged-in user, read from auth-svc (GET /api/auth/me). */
 export async function getMe(): Promise<User> {
 	const response = await fetch("/api/auth/me", { headers: authHeaders() });
 	if (!response.ok) {
@@ -153,8 +132,6 @@ export async function getMe(): Promise<User> {
 	return (await response.json());
 }
 
-/** Log out: auth-svc blocks the token, then the browser forgets it.
- *  The token is removed even if the server call fails, so the user is never stuck. */
 export async function logout(): Promise<void> {
 	try {
 		await fetch("/api/auth/logout", { method: "POST", headers: authHeaders() });
@@ -163,7 +140,6 @@ export async function logout(): Promise<void> {
 	}
 }
 
-/** POST /api/auth/change-password — needs the login token. */
 export async function changePassword(current_password: string, new_password: string): Promise<void> {
 	const response = await fetch("/api/auth/change-password", {
 		method: "POST",
@@ -176,8 +152,6 @@ export async function changePassword(current_password: string, new_password: str
 		throw new Error(Array.isArray(data?.message) ? data.message.join(", ") : data?.message ?? "Could not change the password");
 	}
 }
-
-/* 🆕 2FA CALLS */
 
 /** POST /auth/2fa/setup */
 export async function setupTwoFactor():
@@ -226,7 +200,6 @@ Promise<{ enabled: boolean }> {
 	return data;
 }
 
-/** PATCH /api/auth/email — needs the login token and the current password. */
 export async function changeEmail(new_email: string, password: string): Promise<{ id: string; email: string }> {
 	const response = await fetch("/api/auth/email", {
 		method: "PATCH",

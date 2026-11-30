@@ -121,30 +121,37 @@ export class OrgService {
 		if (id !== userOrgId) { throw new NotFoundException();  }
 		if (role !== 'Admin') { throw new ForbiddenException();  }
 
-		await this.prisma.$transaction(async (tx) => {	
-			await this.prisma.lock_organization(tx, id);
-			const membership = await tx.role_and_organization.findFirst({
+		try {
+			await this.prisma.$transaction(async (tx) => {
+				await this.prisma.lock_organization(tx, id);
+				const membership = await tx.role_and_organization.findFirst({
 					where: {
 						user_id: userId,
 						org_id: id,
 					}
 				})
-			if (!membership) { throw new NotFoundException() }
-			
-			if (membership.role === 'Admin' && dto.role !== 'Admin') {
-				const admines = await tx.role_and_organization.count({
-					where: { org_id: id, role: 'Admin'},
-				});
-				if (admines === 1) {
-					throw new BadRequestException('An organization must keep at least one Admin');
+				if (!membership) { throw new NotFoundException() }
+
+				if (membership.role === 'Admin' && dto.role !== 'Admin') {
+					const admines = await tx.role_and_organization.count({
+						where: { org_id: id, role: 'Admin'},
+					});
+					if (admines === 1) {
+						throw new BadRequestException('An organization must keep at least one Admin');
+					}
 				}
+
+				await tx.role_and_organization.update({
+					where: { id: membership.id },
+					data: { role: dto.role }
+				});
+			})
+		} catch (error: any) {
+			if (this.prisma.lock_conflict(error)) {
+				throw new ConflictException('Busy, please try again');
 			}
-	
-			await tx.role_and_organization.update({
-				where: { id: membership.id },
-				data: { role: dto.role }
-			});
-		})
+			throw error;
+		}
 		await this.denylist.revokeUser(userId);
 		
 		return {
@@ -157,27 +164,34 @@ export class OrgService {
 		if (id !== userOrgId) { throw new NotFoundException();  }
 		if (role !== 'Admin') { throw new ForbiddenException();  }
 
-		await this.prisma.$transaction(async (tx) => {
-			await this.prisma.lock_organization(tx, id);
-			const membership = await tx.role_and_organization.findFirst({
-				where: {
-					user_id: userId,
-					org_id: id,
+		try {
+			await this.prisma.$transaction(async (tx) => {
+				await this.prisma.lock_organization(tx, id);
+				const membership = await tx.role_and_organization.findFirst({
+					where: {
+						user_id: userId,
+						org_id: id,
+					}
+				})
+				if (!membership) { throw new NotFoundException() }
+
+				if (membership.role === 'Admin') {
+					const admins = await tx.role_and_organization.count({
+						where: { org_id: id, role: 'Admin' },
+					});
+					if (admins === 1) {
+						throw new BadRequestException('An organization must keep at least one Admin');
+					}
 				}
+
+				await tx.user.delete({ where: { id: userId } });
 			})
-			if (!membership) { throw new NotFoundException() }
-	
-			if (membership.role === 'Admin') {
-				const admins = await tx.role_and_organization.count({
-					where: { org_id: id, role: 'Admin' },
-				});
-				if (admins === 1) {
-					throw new BadRequestException('An organization must keep at least one Admin');
-				}
+		} catch (error: any) {
+			if (this.prisma.lock_conflict(error)) {
+				throw new ConflictException('Busy, please try again');
 			}
-	
-			await tx.user.delete({ where: { id: userId } });
-		})
+			throw error;
+		}
 
 		await this.denylist.revokeUser(userId);
 	}
