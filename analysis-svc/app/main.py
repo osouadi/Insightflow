@@ -4,7 +4,6 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
-from types import SimpleNamespace
 
 import hvac
 from fastapi import FastAPI, HTTPException, Response
@@ -13,20 +12,13 @@ from pydantic import BaseModel
 
 from .canvas import build_rag_prompt
 from .config import settings
-from .database import (
-    close_pool,
-    get_comments_by_job,
-    get_job,
-    get_report_by_job,
-    search_comments_by_vector,
-)
+from .database import close_pool, get_job, search_comments_by_vector
 from .embeddings import generate_embedding
 from .events import close_redis
 from .llm import LLMError, call_openrouter_text
 from .metrics import http_duration, http_requests
 from .ranking import rerank_for_rag
-from .sentiment import compute_sentiment_summary, score_comments
-from .worker import process_job, start_worker, stop_worker
+from .worker import start_worker, stop_worker
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("analysis-svc")
@@ -97,10 +89,6 @@ async def metrics_middleware(request, call_next):
 class HealthResponse(BaseModel):
     status: str
     service: str
-
-
-class SentimentRequest(BaseModel):
-    comments: list[str]
 
 
 class RagQueryRequest(BaseModel):
