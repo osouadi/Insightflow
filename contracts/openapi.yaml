@@ -946,7 +946,7 @@ paths:
 
   /orgs/billing:
     get:
-      summary: Current plan, subscription status, member count and plan limits of the caller's organization
+      summary: Get the current plan, subscription status, member count and plan limits of the caller's organization
       operationId: getBilling
       security: [{ bearerAuth: [] }]
       responses:
@@ -960,7 +960,7 @@ paths:
 
   /orgs/billing/checkout:
     post:
-      summary: Start a payment for a paid plan (Admin only) and get the Stripe-mock checkout URL
+      summary: Start a Stripe Checkout session for a paid subscription plan (Admin only)
       operationId: billingCheckout
       security: [{ bearerAuth: [] }]
       requestBody:
@@ -970,78 +970,50 @@ paths:
             schema: { $ref: "#/components/schemas/CheckoutRequest" }
       responses:
         "201":
-          description: Payment created
+          description: Stripe Checkout session created
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CheckoutResponse" }
         "400":
-          description: Invalid plan or idempotency key
+          description: Invalid checkout request
         "401":
           description: Unauthorized
         "403":
           description: Caller is not an Admin
-        "409":
-          description: Idempotency key already used for another payment, or a subscription is already active
 
-  /orgs/billing/verify/{paymentId}:
-    parameters:
-      - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+  /orgs/billing/webhook:
     post:
-      summary: Check a payment with Stripe-mock after the redirect; on success the subscription starts (30 days) (Admin only)
-      operationId: billingVerify
-      security: [{ bearerAuth: [] }]
-      responses:
-        "201":
-          description: Payment status
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PaymentResult" }
-        "401":
-          description: Unauthorized
-        "403":
-          description: Caller is not an Admin, or the bank data does not match the payment
-        "404":
-          description: Payment not found in the caller's organization
-
-  /orgs/billing/simulate/{paymentId}:
-    parameters:
-      - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
-    post:
-      summary: Mark a pending payment as succeeded or failed without a card (Admin only, NODE_ENV=development only)
-      operationId: billingSimulate
-      security: [{ bearerAuth: [] }]
+      summary: Receive Stripe events and synchronize subscription information
+      operationId: billingWebhook
+      security: []
+      parameters:
+        - name: stripe-signature
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Stripe signature used to verify webhook authenticity
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [outcome]
-              properties:
-                outcome: { type: string, enum: [succeeded, failed] }
+              additionalProperties: true
       responses:
-        "201":
-          description: Payment status; on succeeded the subscription starts (30 days)
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PaymentResult" }
+        "200":
+          description: Stripe event received successfully
         "400":
-          description: Invalid outcome
-        "401":
-          description: Unauthorized
-        "403":
-          description: Caller is not an Admin, or simulation is disabled (NODE_ENV is not development)
-        "404":
-          description: Payment not found in the caller's organization
+          description: Invalid webhook payload or Stripe signature
 
   /orgs/billing/payments:
     get:
-      summary: Last 50 payments of the caller's organization (Admin only)
+      summary: Retrieve Stripe invoice history for the caller's organization (Admin only)
       operationId: billingPayments
       security: [{ bearerAuth: [] }]
       responses:
         "200":
-          description: Payments, newest first
+          description: Stripe invoices, newest first
           content:
             application/json:
               schema:
@@ -1054,27 +1026,25 @@ paths:
 
   /orgs/billing/cancel:
     post:
-      summary: Cancel the active subscription at the end of the paid period (Admin only)
+      summary: Immediately cancel the active Stripe subscription (Admin only)
       operationId: billingCancel
       security: [{ bearerAuth: [] }]
       responses:
         "201":
-          description: Subscription scheduled to end
+          description: Subscription canceled successfully
           content:
             application/json:
               schema:
                 type: object
-                required: [message, ends_at]
                 properties:
-                  message: { type: string }
-                  ends_at: { type: string, format: date-time }
+                  message:
+                    type: string
         "401":
           description: Unauthorized
         "403":
           description: Caller is not an Admin
         "404":
           description: No active subscription
-
   /jobs:
     post:
       summary: Submit a new scrape and analysis job
