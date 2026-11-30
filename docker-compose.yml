@@ -94,7 +94,7 @@ services:
       MAIL_HOST: ${MAIL_HOST}
       MAIL_PORT: ${MAIL_PORT}
       MAIL_FROM: ${MAIL_FROM}
-      NODE_ENV: ${NODE_ENV}
+      NODE_ENV: ${NODE_ENV-production}
       FRONTEND_URL: ${FRONTEND_URL}
       FORTYTWO_CALLBACK_URL: ${FORTYTWO_CALLBACK_URL}
     depends_on:
