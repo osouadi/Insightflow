@@ -10,9 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { changeEmail, changePassword, deleteMyData, exportMyData, isValidEmail, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, MAX_EMAIL_LENGTH } from "@/lib/auth";
-import ApiKey from "@/components/srtting/apiKey";
-import TwoFactor from "@/components/srtting/twoFactor";
-import Organization from "@/components/srtting/organization";
+import ApiKey from "@/components/settings/apiKey";
+import TwoFactor from "@/components/settings/twoFactor";
+import Organization from "@/components/settings/organization";
 
 
 export default function SettingsProfile() {
