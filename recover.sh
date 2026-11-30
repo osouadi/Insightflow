@@ -15,11 +15,11 @@ if docker compose run --rm restore-svc; then
     echo "Recovery succeeded."
 else
     echo "Recovery failed."
-    echo "Reporting service remains stopped."
+    echo "Application services remain stopped."
     exit 1
 fi
 
-echo "Starting reporting service..."
+echo "Starting services..."
 docker compose start $SVCS
 
 echo "Done."
