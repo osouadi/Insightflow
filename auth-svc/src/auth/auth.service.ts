@@ -6,6 +6,7 @@ import { JwtService } from '@nestjs/jwt';
 import { MailService } from 'src/mail/mail.service';
 import { MetricsService } from 'src/metrics/metrics.service';
 import { BillingService } from 'src/org/billing.service';
+import { TokenDenylist } from './token-denylist.service';
 
 @Injectable()
 export class AuthService {
@@ -15,6 +16,7 @@ export class AuthService {
 		private readonly mail: MailService,
 		private readonly metrics: MetricsService,
 		private readonly billing: BillingService,
+		private readonly denylist: TokenDenylist,
 	) {}
 
 	async register(dto: RegisterDto) {
@@ -479,6 +481,7 @@ export class AuthService {
 			await tx.user.delete({ where: { id: userId } });
 		});
 
+		await this.denylist.revokeUser(userId);
 		await this.mail.sendDeletionReceipt(user.email);
 	}
 }
