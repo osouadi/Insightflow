@@ -7,9 +7,6 @@ ui:
 web:
   address: 0.0.0.0
   port: 4443
-  tls:
-    certificate-file: /certs/server.pem
-    private-key-file: /certs/server.key
 
 endpoints:
   - name: MinIO
