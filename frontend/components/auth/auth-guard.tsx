@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useQueryClient } from "@tanstack/react-query";
-import { clearToken, getToken, getTokenExp } from "@/lib/auth";
+import { clearToken, getToken, getTokenExp, homePath } from "@/lib/auth";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
 	const router = useRouter();
@@ -13,12 +13,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 	const { user, loading, error } = useCurrentUser();
 
 	useEffect(() => {
-		if (error || !getToken()) { // no token: go to /login without asking /me
+		if (error || !getToken()) {
 			clearToken();
 			queryClient.clear();
 			router.replace("/login");
 		} else if (user && user.id !== urlUserId) {
-			router.replace(`/${user.id}/dashboard`);
+			router.replace(homePath(user.id));
 		}
 	}, [error, user, urlUserId, router]);
 
