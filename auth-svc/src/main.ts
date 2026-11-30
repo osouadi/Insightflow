@@ -12,6 +12,7 @@ async function bootstrap() {
 		Logger.error(`Vault unavailable, cannot start: ${e}`);
 		process.exit(1);
 	}
+	Logger.log('\x1b[36mVault secrets loaded\x1b[0m', 'Vault');
 	const { AppModule } = await import('./app.module.js');
 
   const app = await NestFactory.create(AppModule, {
