@@ -45,17 +45,12 @@ export default function ForgotPasswordPage() {
 					title="Forgot Your Password?"
 					description="Enter the email address associated with your account and we'll send you a link to reset your password."
 				/>
-
 				<form className="space-y-6" onSubmit={handleSubmit} noValidate>
-
 					{/* Email */}
-
 					<div className="space-y-2">
-
 						<Label htmlFor="email">
 							Email Address
 						</Label>
-
 						<Input
 							id="email"
 							maxLength={MAX_EMAIL_LENGTH}
@@ -66,13 +61,10 @@ export default function ForgotPasswordPage() {
 							onChange={(e) => setEmail(e.target.value)}
 							disabled={loading}
 						/>
-
 					</div>
-
 					{/* Submit */}
 					{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 					{message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
-
 					<Button
 						type="submit"
 						size="lg"
@@ -81,20 +73,14 @@ export default function ForgotPasswordPage() {
 					>
 						{loading ? "Sending..." : "Send Reset Link"}
 					</Button>
-
 				</form>
-
 				{/* Extra Help */}
-
 				<div className="mt-6 rounded-2xl border bg-muted/30 p-4 text-center">
-
 					<p className="text-sm leading-6 text-muted-foreground">
 						Remember to check your spam or junk folder if you don't receive
 						the email within a few minutes.
 					</p>
-
 				</div>
-
 				<AuthFooter
 					text="Remember your password?"
 					linkText="Sign in"

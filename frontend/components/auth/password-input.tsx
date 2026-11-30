@@ -3,11 +3,8 @@
 import { useState, type ComponentProps } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "cn";
-
 import { Input } from "@/components/ui/input";
 
-/** A password field with a show / hide button.
- *  Same props as <Input>, without `type` (the component switches it itself). */
 export function PasswordInput({
 	className,
 	disabled,
@@ -23,8 +20,6 @@ export function PasswordInput({
 				disabled={disabled}
 				{...props}
 			/>
-
-			{/* type="button" so a click never submits the form */}
 			<button
 				type="button"
 				onClick={() => setVisible((current) => !current)}
