@@ -6,7 +6,9 @@ import asyncpg
 
 from .config import settings
 
+# asyncpg pool docs: https://magicstack.github.io/asyncpg/current/api/index.html#asyncpg.pool.create_pool
 _pool: asyncpg.Pool | None = None
+# asyncio.Lock docs: https://docs.python.org/3/library/asyncio-sync.html#asyncio.Lock
 _pool_lock = asyncio.Lock()
 
 
