@@ -90,7 +90,7 @@ export interface Payment {
   id: string;
   amount_cents: number;
   currency: string;
-  status: "draft" | "open" | "paid" | "uncollectible" | "void" | null;
+  status: string | null;
   created_at: string;
   invoice_url: string | null;
   invoice_pdf: string | null;
