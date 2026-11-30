@@ -166,7 +166,7 @@ export default function MembersPage() {
 												}
 											}}
 											disabled={remove.isPending}
-											className="rounded-lg text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10dark:hover:text-red-400"
+											className="rounded-lg text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
 										>
 											<Trash2 className="size-4 text-destructive" />
 										</Button>
