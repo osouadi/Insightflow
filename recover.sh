@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "Checking dependencies..."
-SVCS="reporting-svc auth-svc nginx frontend gateway-svc scraper-svc analysis-svc redis prometheus grafana postgres-exporter redis-exporter stripe-mock"
+SVCS="reporting-svc auth-svc nginx frontend gateway-svc scraper-svc analysis-svc redis prometheus grafana postgres-exporter redis-exporter stripe-cli"
 docker compose up -d --wait vault minio postgres
 
 echo "Stopping reporting service..."
