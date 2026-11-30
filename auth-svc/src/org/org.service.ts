@@ -56,21 +56,24 @@ export class OrgService {
 		if (id !== userOrgId) { throw new NotFoundException();  }
 		if (role !== 'Admin') { throw new ForbiddenException();  }
 		
+		let members: { user_id: string }[];
 		try {
-			await this.prisma.$transaction(async (tx) => {
-				const members = await tx.role_and_organization.findMany({
+			members = await this.prisma.$transaction(async (tx) => {
+				const rows = await tx.role_and_organization.findMany({
 					where: { org_id: id },
 					select: { user_id: true },
 				});
 				await tx.organization.delete({ where: { id } });
 				await tx.user.deleteMany({
-					where: { id: { in: members.map((m) => m.user_id) } },
+					where: { id: { in: rows.map((m) => m.user_id) } },
 				});
+				return rows;
 			});
 		} catch (error: any) {
 			if (error.code === 'P2025') { throw new NotFoundException(); }
 			throw error;
 		}
+		await Promise.all(members.map((m) => this.denylist.revokeUser(m.user_id)));
 	}
 
 	async list(id: string, userOrgId: string) {
