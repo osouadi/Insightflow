@@ -16,7 +16,7 @@ _This project has been created as part of the 42 curriculum by ymazini, eel-garo
 - **Analysis**: VADER sentiment score for each comment, and an average sentiment score for each report. 384-dimension embeddings in PostgreSQL (`pgvector`). The LLM writes the SWOT and Blue Ocean reports.
 - **RAG chat**: ask questions about the comments of a job. The answers cite their sources.
 - **Analytics dashboard**: charts, date range and sentiment filters, live updates, report viewer, **CSV / XLSX / JSON export**.
-- **Paid plans**: demo checkout with `stripe-mock` (no real money). The plan limits the number of members.
+- **Paid plans**: demo checkout with `stripe test-mode` (no real money). The plan limits the number of members.
 - **Public API** with an API key for each organization.
 - Security: ModSecurity **WAF**, HashiCorp **Vault** for secrets, data isolation for each organization, HTTPS only.
 - Operations: **Prometheus + Grafana** (8 dashboards, 5 alert rules), **status page** (Gatus), daily database **backups** to MinIO and a **restore procedure**.
@@ -53,7 +53,7 @@ Fill `.env`. Every `changeme` must get a real value.
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`                                     | Mailtrap sandbox SMTP                                                      |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_FALLBACK_MODELS`                              | LLM access (optional: without a key, the service writes a built-in report) |
 | `REDDIT_SESSIONS`                                                                                   | Reddit session values for the scraper                                      |
-| `STRIPE_SECRET_KEY`                                                                                 | `sk_test_mock` (key for the local `stripe-mock`)                           |
+| `STRIPE_PREMIUM_PRICE_ID`, `STRIPE_EXTRA_PRICE_ID`, `SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                                                 | identify the subscription prices in Stripe and authenticates backend requests to the Stripe API                          |
 | `GRAFANA_ADMIN_PASSWORD`, `MINIO_ROOT_*`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `BACKUP_HMAC_KEY` | admin passwords and backup keys                                            |
 | `HTTP_PORT`                                                                                         | site port, default `8080`                                                  |
 
@@ -113,7 +113,7 @@ Other commands: `make down` (stop, keep the data) · `make clean` (stop and dele
 | Observability | Prometheus, Grafana, postgres / redis / node exporters                                           | metrics, dashboards, alerts                                                                              |
 | Status page   | Gatus                                                                                            | health of every service on one page                                                                      |
 | Storage       | MinIO                                                                                            | database backups                                                                                         |
-| Payments      | `stripe-mock` (official Stripe API mock) + the Stripe Node library                               | demo of paid plans with the real Stripe API shape and no real money                                      |
+| Payments      | `stripe test-mode`  + the Stripe Node library                               | demo of paid plans with the real Stripe API shape and no real money                                      |
 | Delivery      | Docker Compose, Make, GitHub Actions (Gitleaks, Docker build)                                    | start with one command; CI checks for secrets and builds the images                                      |
 
 **Why microservices:** each member owns one service from start to end. Python is good for scraping and AI; NestJS is good for the API.
@@ -174,7 +174,7 @@ When an organization is deleted, its memberships, API key, subscriptions, paymen
 | Monitoring                       | Prometheus, exporters, 8 Grafana dashboards, 5 alert rules                                                                            | Mehdi (`/metrics` in each service: its owner) |
 | API documentation                | Swagger UI                                                                                                                            | Mehdi, Youssef                                |
 | API keys                         | an Admin makes or revokes the API key of the organization                                                                             | Hamza (page), Youssef (gateway), Mehdi (auth) |
-| Billing                          | Free / Premium / Extra plans, checkout with `stripe-mock`, payment history, cancel; Admin only; the member limit is checked at invite | Hamza (feature), Mehdi (integration, limits)  |
+| Billing                          | Free / Premium / Extra plans, checkout with `stripe test-mode`, payment history, cancel; Admin only; the member limit is checked at invite | Hamza (feature), Mehdi (integration, limits)  |
 | Privacy Policy, Terms of Service | public pages, links in the footer, a checkbox at signup                                                                               | Hamza                                         |
 
 ## Modules
@@ -217,7 +217,7 @@ When an organization is deleted, its memberships, API key, subscriptions, paymen
 - **Mehdi**: auth-svc from start to end (signup, login, logout denylist, 42 OAuth, 2FA, organizations, members, invites, roles, password flows, GDPR, Swagger), auth and settings pages, Prometheus + Grafana module, branch integration. _Challenge:_ guard order in NestJS (an interceptor did not count 401 errors → a middleware).
 - **Ossama**: PostgreSQL schema and migrations (pgvector), reporting-svc (reports, exports, backups with HMAC to MinIO, restore), analytics dashboard and report UI, status page.
 - **Madani**: Reddit scraper (4 modes: post, keyword, subreddit, user), nginx + ModSecurity WAF, TLS, Vault production mode (auto-unseal, AppRole and a policy for each service, secret rotation).
-- **Hamza**: frontend base (Next.js layout, components, theme), billing with `stripe-mock`, API key page, legal pages.
+- **Hamza**: frontend base (Next.js layout, components, theme), billing with `stripe test-mode`, API key page, legal pages.
 
 ## Resources
 
@@ -228,7 +228,7 @@ When an organization is deleted, its memberships, API key, subscriptions, paymen
 - OWASP API Security Top 10: <https://owasp.org/API-Security/> · ModSecurity CRS: <https://coreruleset.org>
 - HashiCorp Vault: <https://developer.hashicorp.com/vault/docs>
 - Prometheus: <https://prometheus.io/docs> · Grafana: <https://grafana.com/docs/grafana/latest/> · Gatus: <https://github.com/TwiN/gatus>
-- Stripe API and stripe-mock: <https://docs.stripe.com/api> · <https://github.com/stripe/stripe-mock>
+- Stripe API: <https://docs.stripe.com/api>
 - VADER: <https://github.com/cjhutto/vaderSentiment> · sentence-transformers: <https://www.sbert.net>
 
 ### How AI was used

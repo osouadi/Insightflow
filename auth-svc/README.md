@@ -30,7 +30,7 @@ Identity service of InsightFlow (NestJS + Prisma). Owner: Mehdi.
 | Signup, login, logout, password reset, 42 OAuth, profile (`/auth/me`), GDPR export | `/auth/*` | `src/auth/` |
 | 2FA (TOTP) | `/auth/2fa/*` | `src/auth/two-factor/` |
 | Organizations, members, roles, API keys | `/orgs/*` | `src/org/` |
-| Billing (Stripe through `stripe-mock`) | `/orgs/billing/*` | `src/org/billing.*` |
+| Billing (Stripe test-mode) | `/orgs/billing/*` | `src/org/billing.*` |
 | Prometheus metrics | `/metrics` | `src/metrics/` |
 | Mail (invites, resets, receipts) | none | `src/mail/` |
 
