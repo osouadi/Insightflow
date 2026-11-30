@@ -1,8 +1,7 @@
 import { authHeaders, type Role } from "@/lib/auth";
 
-/** Member routes of auth-svc (nginx /api/orgs/ -> auth-svc). The org id must be the
- *  caller's own: auth-svc answers 404 for any other, and 403 to a non-Admin changing things. */
-export interface Member {
+export interface Member
+{
 	id: string;
 	email: string;
 	role: Role;

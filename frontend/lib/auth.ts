@@ -1,6 +1,6 @@
 export type Role = "Admin" | "Analyst" | "Viewer";
+export type TwoFactorChallenge = { two_factor_required: true; two_factor_token: string };
 
-/** @note @MEHDIJAD describes the shape of a user object — matches contracts/openapi.yaml's User schema exactly: id, org_id, email, role are required; created_at is optional (the ?). */
 export interface User {
 	id: string;
 	org_id: string;
@@ -16,31 +16,23 @@ export interface AuthResponse {
 	user: User;
 }
 
-/* The auth login can be 2 possible login answers */
-export type TwoFactorChallenge = { two_factor_required: true; two_factor_token: string };
-
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 export const MAX_EMAIL_LENGTH = 254;
 export const MAX_ORG_NAME_LENGTH = 50;
 export const FORTY_TWO_LOGIN_URL = "/api/auth/42";
 
+
+const TOKEN_KEY = "access_token";
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function homePath(userId: string): string {
 	return `/${userId}/new_job`;
 }
 
-/** Constants */
-
-const TOKEN_KEY = "access_token";
-/** @note 🤖 this means "text@text.text with no spaces", such as a@b.co.  */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/* Validation (the backend must validate again, this is only fast feedback) */
 export function isValidEmail(email: string): boolean {
 	return EMAIL_PATTERN.test(email);
 }
-
-/* ⚠️ API calls */
 
 export function login(
 	email: string,
