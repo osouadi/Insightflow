@@ -81,206 +81,216 @@ export class BillingService {
 		orgId: string,
 		db: Prisma.TransactionClient = this.prisma,
 	): Promise<void> {
-		const organization = await db.organization.findUnique({
-			where: { id: orgId },
-			select: { id: true },
-		});
+		try {
+			const organization = await db.organization.findUnique({
+				where: { id: orgId },
+				select: { id: true },
+			});
 
-		if (!organization) {
-			throw new NotFoundException('Organization not found');
-		}
+			if (!organization) {
+				throw new NotFoundException('Organization not found');
+			}
 
-		const subscription = await db.subscription.findUnique({
-			where: {
-				organizationId: orgId,
-			},
-		});
+			const subscription = await db.subscription.findUnique({
+				where: {
+					organizationId: orgId,
+				},
+			});
 
-		const isActive =
-			subscription?.status === 'Active' &&
-			subscription.endDate > new Date();
+			const isActive =
+				subscription?.status === 'Active' &&
+				subscription.endDate > new Date();
 
-		const plan = toApiPlan(
-			isActive ? subscription.plan : PlanTier.Free,
-		);
-
-		const memberCount = await db.role_and_organization.count({
-			where: { org_id: orgId },
-		});
-
-		const maxUsers = PLANS[plan].maxUsers;
-
-		if (memberCount >= maxUsers) {
-			throw new ForbiddenException(
-				`Your ${plan} plan allows a maximum of ${maxUsers} users. Upgrade your plan.`,
+			const plan = toApiPlan(
+				isActive ? subscription.plan : PlanTier.Free,
 			);
+
+			const memberCount = await db.role_and_organization.count({
+				where: { org_id: orgId },
+			});
+
+			const maxUsers = PLANS[plan].maxUsers;
+
+			if (memberCount >= maxUsers) {
+				throw new ForbiddenException(
+					`Your ${plan} plan allows a maximum of ${maxUsers} users. Upgrade your plan.`,
+				);
+			}
+
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
+			}
+
+			throw error;
 		}
 	}
 
 	private async getOrganization(identity: BillingIdentity, admin = false) {
-		const membership =
-			await this.prisma.role_and_organization.findFirst({
-				where: {
-					user_id: identity.userId,
-					org_id: identity.organizationId,
-				},
-				select: {
-					org_id: true,
-					role: true,
-				},
-			});
+		try {
+			const membership =
+				await this.prisma.role_and_organization.findFirst({
+					where: {
+						user_id: identity.userId,
+						org_id: identity.organizationId,
+					},
+					select: {
+						org_id: true,
+						role: true,
+					},
+				});
 
-		if (!membership) {
-			throw new NotFoundException(
-				'Organization membership not found',
-			);
+			if (!membership) {
+				throw new NotFoundException(
+					'Organization membership not found',
+				);
+			}
+
+			if (admin && membership.role !== Roles.Admin) {
+				throw new ForbiddenException(
+					'Only organization admins can manage billing',
+				);
+			}
+
+			return { id: membership.org_id };
+
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
+			}
+
+			throw error;
 		}
-
-		if (admin && membership.role !== Roles.Admin) {
-			throw new ForbiddenException(
-				'Only organization admins can manage billing',
-			);
-		}
-
-		return { id: membership.org_id };
 	}
 
 	async getBilling(identity: BillingIdentity) {
-		const org = await this.getOrganization(identity);
+		try {
+			const org = await this.getOrganization(identity);
 
-		const [memberCount, subscription] = await Promise.all([
-			this.prisma.role_and_organization.count({
-				where: { org_id: org.id },
-			}),
+			const [memberCount, subscription] = await Promise.all([
+				this.prisma.role_and_organization.count({
+					where: { org_id: org.id },
+				}),
 
-			this.prisma.subscription.findUnique({
+				this.prisma.subscription.findUnique({
+					where: {
+						organizationId: org.id,
+					},
+				}),
+			]);
+
+			const isActive =
+				subscription?.status === 'Active' &&
+				subscription.endDate > new Date();
+
+			const plan = toApiPlan(
+				isActive ? subscription.plan : PlanTier.Free,
+			);
+
+			return {
+				organization_id: org.id,
+				plan,
+				status: isActive ? 'Active' : 'Free',
+				member_count: memberCount,
+				max_users: PLANS[plan].maxUsers,
+				price_cents: PLANS[plan].price,
+				subscription_end: isActive ? subscription.endDate : null,
+			};
+
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
+			}
+
+			throw error;
+		}
+	}
+
+	private async syncSubscription(subscription: Stripe.Subscription) {
+		try {
+			const customerId =
+				typeof subscription.customer === 'string'
+					? subscription.customer
+					: subscription.customer.id;
+
+			const org = await this.prisma.organization.findUnique({
+				where: {
+					stripeCustomerId: customerId,
+				},
+			});
+
+			if (!org) {
+				throw new NotFoundException('Organization not found');
+			}
+
+			const item = subscription.items.data[0];
+
+			if (!item) {
+				throw new BadRequestException('Subscription item missing');
+			}
+
+			const priceId = item.price.id;
+
+			let plan: PlanTier;
+
+			if (priceId === process.env.STRIPE_PREMIUM_PRICE_ID) {
+				plan = PlanTier.Premium;
+			} else if (priceId === process.env.STRIPE_EXTRA_PRICE_ID) {
+				plan = PlanTier.Extra;
+			} else {
+				throw new BadRequestException('Invalid Stripe price');
+			}
+
+			const data = {
+				stripeSubscriptionId: subscription.id,
+				stripePriceId: priceId,
+				plan,
+				status: subscription.status === 'active'
+					? 'Active'
+					: subscription.status,
+				startDate: new Date(
+					item.current_period_start * 1000,
+				),
+				endDate: new Date(
+					item.current_period_end * 1000,
+				),
+			};
+
+			await this.prisma.subscription.upsert({
 				where: {
 					organizationId: org.id,
 				},
-			}),
-		]);
+				create: {
+					organizationId: org.id,
+					...data,
+				},
+				update: data,
+			});
 
-		const isActive =
-			subscription?.status === 'Active' &&
-			subscription.endDate > new Date();
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
+			}
 
-		const plan = toApiPlan(
-			isActive ? subscription.plan : PlanTier.Free,
-		);
-
-		return {
-			organization_id: org.id,
-			plan,
-			status: isActive ? 'Active' : 'Free',
-			member_count: memberCount,
-			max_users: PLANS[plan].maxUsers,
-			price_cents: PLANS[plan].price,
-			subscription_end: isActive ? subscription.endDate : null,
-		};
-	}
-
-	private async syncSubscription(
-		subscription: Stripe.Subscription,
-	) {
-		// console.log('[1] Starting syncSubscription');
-		// console.log('[2] Subscription ID:', subscription.id);
-		// console.log('[3] Subscription status:', subscription.status);
-
-		const customerId =
-			typeof subscription.customer === 'string'
-				? subscription.customer
-				: subscription.customer.id;
-
-		// console.log('[4] Stripe customer ID:', customerId);
-
-		// console.log('[5] Searching for organization...');
-
-		const org = await this.prisma.organization.findUnique({
-			where: {
-				stripeCustomerId: customerId,
-			},
-		});
-
-		// console.log('[6] Organization found:', !!org);
-
-		if (!org) {
-			// console.log('[ERROR] Organization not found');
-			throw new NotFoundException('Organization not found');
+			throw error;
 		}
-
-		// console.log('[7] Organization ID:', org.id);
-
-		const item = subscription.items.data[0];
-
-		// console.log('[8] Subscription item exists:', !!item);
-
-		if (!item) {
-			// console.log('[ERROR] Subscription item missing');
-			throw new BadRequestException('Subscription item missing');
-		}
-
-		const priceId = item.price.id;
-
-		// console.log('[9] Stripe price ID:', priceId);
-		// console.log('[10] Premium price ID:', process.env.STRIPE_PREMIUM_PRICE_ID);
-		// console.log('[11] Extra price ID:', process.env.STRIPE_EXTRA_PRICE_ID);
-
-		let plan: PlanTier;
-
-		if (priceId === process.env.STRIPE_PREMIUM_PRICE_ID) {
-			plan = PlanTier.Premium;
-			// console.log('[12] Premium plan selected');
-		} else if (priceId === process.env.STRIPE_EXTRA_PRICE_ID) {
-			plan = PlanTier.Extra;
-			// console.log('[12] Extra plan selected');
-		} else {
-			// console.log('[ERROR] Invalid Stripe price');
-			throw new BadRequestException('Invalid Stripe price');
-		}
-
-		// console.log('[13] Period start:', item.current_period_start);
-		// console.log('[14] Period end:', item.current_period_end);
-
-		const data = {
-			stripeSubscriptionId: subscription.id,
-			stripePriceId: priceId,
-			plan,
-			// status: subscription.status,
-			status: subscription.status === 'active'
-				? 'Active'
-				: subscription.status,
-			startDate: new Date(
-				item.current_period_start * 1000,
-			),
-			endDate: new Date(
-				item.current_period_end * 1000,
-			),
-		};
-
-		// console.log('[15] Subscription data:', data);
-
-		// console.log('[16] Saving subscription to PostgreSQL...');
-
-		await this.prisma.subscription.upsert({
-			where: {
-				organizationId: org.id,
-			},
-			create: {
-				organizationId: org.id,
-				...data,
-			},
-			update: data,
-		});
-
-		// console.log('[17] Subscription saved successfully');
-		// console.log('[18] syncSubscription completed');
 	}
 
 	async stripeWebhooks(body: Buffer, signature: string) {
 		const webhookSecret = process.env.SECRET_STRIP_WEBHOOKS;
 
 		if (!webhookSecret) {
-			throw new Error('SECRET_STRIP_WEBHOOKS is missing');
+			throw new ServiceUnavailableException(
+				'Stripe webhook secret not configured',
+			);
 		}
 
 		let event: Stripe.Event;
@@ -295,270 +305,303 @@ export class BillingService {
 			throw new BadRequestException('Invalid Stripe signature');
 		}
 
-		switch (event.type) {
-			case 'checkout.session.completed': {
-				const session = event.data.object;
+		try {
+			switch (event.type) {
+				case 'checkout.session.completed': {
+					const session = event.data.object;
 
-				if (
-					session.mode !== 'subscription' ||
-					typeof session.subscription !== 'string'
-				) {
+					if (
+						session.mode !== 'subscription' ||
+						typeof session.subscription !== 'string'
+					) {
+						break;
+					}
+
+					const organizationId = session.client_reference_id;
+					const customerId = session.customer;
+
+					if (!organizationId || typeof customerId !== 'string') {
+						throw new BadRequestException(
+							'Missing organization or customer ID',
+						);
+					}
+
+					const org = await this.prisma.organization.findUnique({
+						where: {
+							id: organizationId,
+						},
+					});
+
+					if (!org) {
+						throw new NotFoundException('Organization not found');
+					}
+
+					if (
+						org.stripeCustomerId &&
+						org.stripeCustomerId !== customerId
+					) {
+						throw new ConflictException(
+							'Organization already has a different Stripe customer',
+						);
+					}
+
+					await this.prisma.organization.update({
+						where: {
+							id: organizationId,
+						},
+						data: {
+							stripeCustomerId: customerId,
+						},
+					});
+
+					const subscription =
+						await this.stripe.subscriptions.retrieve(
+							session.subscription,
+						);
+
+					await this.syncSubscription(subscription);
+
 					break;
 				}
-
-				const organizationId = session.client_reference_id;
-				const customerId = session.customer;
-
-				if (!organizationId || typeof customerId !== 'string') {
-					throw new BadRequestException(
-						'Missing organization or customer ID',
-					);
-				}
-
-				const org = await this.prisma.organization.findUnique({
-					where: {
-						id: organizationId,
-					},
-				});
-
-				if (!org) {
-					throw new NotFoundException('Organization not found');
-				}
-
-				if (
-					org.stripeCustomerId &&
-					org.stripeCustomerId !== customerId
-				) {
-					throw new ConflictException(
-						'Organization already has a different Stripe customer',
-					);
-				}
-
-				await this.prisma.organization.update({
-					where: {
-						id: organizationId,
-					},
-					data: {
-						stripeCustomerId: customerId,
-					},
-				});
-
-				const subscription =
-					await this.stripe.subscriptions.retrieve(
-						session.subscription,
-					);
-
-				await this.syncSubscription(subscription);
-
-				break;
+				default:
+					console.log(`Unhandled event: ${event.type}`);
 			}
+			return { received: true };
 
-			case 'customer.subscription.updated': {
-				const subscription =
-					await this.stripe.subscriptions.retrieve(
-						event.data.object.id,
-					);
-
-				await this.syncSubscription(subscription);
-
-				break;
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
 			}
-
-			case 'customer.subscription.deleted': {
-				const subscription = event.data.object;
-
-				await this.prisma.subscription.update({
-					where: {
-						stripeSubscriptionId: subscription.id,
-					},
-					data: {
-						status: 'canceled',
-					},
-				});
-				break;
-			}
-
-			default:
-				console.log(`Unhandled event: ${event.type}`);
+			throw error;
 		}
-
-		return { received: true };
 	}
 
-	async createCheckout(
-		identity: BillingIdentity,
-		dto: CheckoutDto,
-	) {
-		const org = await this.getOrganization(identity, true);
+	async createCheckout(identity: BillingIdentity, dto: CheckoutDto) {
+		try {
+			const org = await this.getOrganization(identity, true);
 
-		const organization = await this.prisma.organization.findUnique({
-			where: { id: org.id },
-		});
+			const organization = await this.prisma.organization.findUnique({
+				where: { id: org.id },
+				include: {
+        			subscription: true,
+    			},
+			});
 
-		if (!organization) {
-			throw new NotFoundException('Organization not found');
+			if (!organization) {
+				throw new NotFoundException('Organization not found');
+			}
+
+			if (organization.subscription?.status === 'Active') {
+				throw new ConflictException(
+					'You already have an active subscription',
+				);
+			}
+
+			const priceId =
+				dto.plan === p.premium
+					? process.env.STRIPE_PREMIUM_PRICE_ID
+					: process.env.STRIPE_EXTRA_PRICE_ID;
+
+			if (!priceId) {
+				throw new ServiceUnavailableException(
+					'Stripe price not configured',
+				);
+			}
+
+			const billingUrl =
+				`${this.frontendUrl}/${identity.userId}/billing`;
+
+			const session = await this.stripe.checkout.sessions.create({
+				mode: 'subscription',
+				customer: organization.stripeCustomerId ?? undefined,
+				client_reference_id: org.id,
+				line_items: [
+					{
+						price: priceId,
+						quantity: 1,
+					},
+				],
+				success_url: billingUrl,
+				cancel_url: billingUrl,
+			});
+
+			return { url: session.url };
+
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
+			}
+
+			throw error;
 		}
-
-		const priceId =
-			dto.plan === p.premium
-				? process.env.STRIPE_PREMIUM_PRICE_ID
-				: process.env.STRIPE_EXTRA_PRICE_ID;
-
-		if (!priceId) {
-			throw new ServiceUnavailableException(
-				'Stripe price not configured',
-			);
-		}
-
-		const billingUrl =
-			`${this.frontendUrl}/${identity.userId}/billing`;
-
-		const session = await this.stripe.checkout.sessions.create({
-			mode: 'subscription',
-			customer: organization.stripeCustomerId ?? undefined,
-			client_reference_id: org.id,
-			line_items: [
-				{
-					price: priceId,
-					quantity: 1,
-				},
-			],
-			success_url: billingUrl,
-			cancel_url: billingUrl,
-		});
-
-		return { url: session.url };
 	}
 
 	async deleteSubscription(identity: BillingIdentity) {
-		const org = await this.getOrganization(identity, true);
+		try {
+			const org = await this.getOrganization(identity, true);
 
-		const subscription = await this.prisma.subscription.findUnique({
-			where: {
-				organizationId: org.id,
-			},
-		});
+			const subscription = await this.prisma.subscription.findUnique({
+				where: {
+					organizationId: org.id,
+				},
+			});
 
-		if (!subscription || subscription.status === 'canceled') {
-			throw new NotFoundException('No subscription to cancel');
+			if (!subscription || subscription.status === 'canceled') {
+				throw new NotFoundException('No subscription to cancel');
+			}
+
+			await this.stripe.subscriptions.cancel(
+				subscription.stripeSubscriptionId,
+			);
+
+			await this.prisma.subscription.update({
+				where: {
+					id: subscription.id,
+				},
+				data: {
+					status: 'canceled',
+				},
+			});
+
+			return {
+				message: 'Subscription canceled successfully',
+			};
+
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
+			}
+
+			throw error;
 		}
-
-		await this.stripe.subscriptions.cancel(
-			subscription.stripeSubscriptionId,
-		);
-
-		await this.prisma.subscription.update({
-			where: {
-				id: subscription.id,
-			},
-			data: {
-				status: 'canceled',
-			},
-		});
-
-		return {
-			message: 'Subscription canceled successfully',
-		};
 	}
 
 	async updateSubscription(
 		identity: BillingIdentity,
 		dto: CheckoutDto,
 	) {
-		const org = await this.getOrganization(identity, true);
+		try {
+			const org = await this.getOrganization(identity, true);
 
-		const subscription = await this.prisma.subscription.findUnique({
-			where: {
-				organizationId: org.id,
-			},
-		});
+			const subscription = await this.prisma.subscription.findUnique({
+				where: {
+					organizationId: org.id,
+				},
+			});
 
-		if (!subscription || subscription.status !== 'Active') {
-			throw new NotFoundException('No active subscription');
-		}
+			if (!subscription || subscription.status !== 'Active') {
+				throw new NotFoundException('No active subscription');
+			}
 
-		const priceId =
-			dto.plan === p.premium
-				? process.env.STRIPE_PREMIUM_PRICE_ID
-				: process.env.STRIPE_EXTRA_PRICE_ID;
+			const priceId =
+				dto.plan === p.premium
+					? process.env.STRIPE_PREMIUM_PRICE_ID
+					: process.env.STRIPE_EXTRA_PRICE_ID;
 
-		if (!priceId) {
-			throw new ServiceUnavailableException(
-				'Stripe price not configured',
-			);
-		}
+			if (!priceId) {
+				throw new ServiceUnavailableException(
+					'Stripe price not configured',
+				);
+			}
 
-		if (subscription.stripePriceId === priceId) {
-			throw new ConflictException('You already have this plan');
-		}
+			if (subscription.stripePriceId === priceId) {
+				throw new ConflictException('You already have this plan');
+			}
 
-		const stripeSubscription =
-			await this.stripe.subscriptions.retrieve(
+			const stripeSubscription =
+				await this.stripe.subscriptions.retrieve(
+					subscription.stripeSubscriptionId,
+				);
+
+			const item = stripeSubscription.items.data[0];
+
+			if (!item) {
+				throw new BadRequestException('Subscription item missing');
+			}
+
+			const updatedSubscription = await this.stripe.subscriptions.update(
 				subscription.stripeSubscriptionId,
+				{
+					items: [
+						{
+							id: item.id,
+							price: priceId,
+						},
+					],
+					proration_behavior: 'always_invoice',
+					payment_behavior: 'pending_if_incomplete',
+				},
 			);
 
-		const item = stripeSubscription.items.data[0];
+			if (updatedSubscription.pending_update) {
+				throw new BadRequestException(
+					'Payment is incomplete. Subscription has not changed.',
+				);
+			}
 
-		if (!item) {
-			throw new BadRequestException('Subscription item missing');
+			await this.syncSubscription(updatedSubscription);
+
+			return {
+				message: 'Subscription updated successfully',
+			};
+
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
+			}
+
+			throw error;
 		}
-
-		const updatedSubscription = await this.stripe.subscriptions.update(
-			subscription.stripeSubscriptionId,
-			{
-				items: [
-					{
-						id: item.id,
-						price: priceId,
-					},
-				],
-				proration_behavior: 'always_invoice',
-				payment_behavior: 'pending_if_incomplete',
-			},
-		);
-
-		if (updatedSubscription.pending_update) {
-			throw new BadRequestException(
-				'Payment is incomplete. Subscription has not changed.',
-			);
-		}
-
-		await this.syncSubscription(updatedSubscription);
-
-		return {
-			message: 'Subscription updated successfully',
-		};
 	}
 
 	async getPaymentsHistory(
 		identity: BillingIdentity,
 	): Promise<PaymentHistory[]> {
-		const org = await this.getOrganization(identity, true);
+		try {
+			const org = await this.getOrganization(identity, true);
 
-		const organization = await this.prisma.organization.findUnique({
-			where: {
-				id: org.id,
-			},
-		});
+			const organization = await this.prisma.organization.findUnique({
+				where: {
+					id: org.id,
+				},
+			});
 
-		if (!organization?.stripeCustomerId) {
-			return [];
+			if (!organization?.stripeCustomerId) {
+				return [];
+			}
+
+			const invoices = await this.stripe.invoices.list({
+				customer: organization.stripeCustomerId,
+				limit: 100,
+			});
+
+			return invoices.data.map((invoice) => ({
+				id: invoice.id,
+				amount_cents: invoice.amount_paid,
+				currency: invoice.currency,
+				status: invoice.status,
+				created_at: new Date(invoice.created * 1000),
+				invoice_url: invoice.hosted_invoice_url ?? null,
+				invoice_pdf: invoice.invoice_pdf ?? null,
+			}));
+
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				throw new ServiceUnavailableException(
+					'Database operation failed',
+				);
+			}
+
+			throw error;
 		}
-
-		const invoices = await this.stripe.invoices.list({
-			customer: organization.stripeCustomerId,
-			limit: 100,
-		});
-
-		return invoices.data.map((invoice) => ({
-			id: invoice.id,
-			amount_cents: invoice.amount_paid,
-			currency: invoice.currency,
-			status: invoice.status,
-			created_at: new Date(invoice.created * 1000),
-			invoice_url: invoice.hosted_invoice_url ?? null,
-			invoice_pdf: invoice.invoice_pdf ?? null,
-		}));
 	}
 
 }

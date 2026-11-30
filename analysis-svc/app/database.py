@@ -6,7 +6,9 @@ import asyncpg
 
 from .config import settings
 
+# asyncpg pool docs: https://magicstack.github.io/asyncpg/current/api/index.html#asyncpg.pool.create_pool
 _pool: asyncpg.Pool | None = None
+# asyncio.Lock docs: https://docs.python.org/3/library/asyncio-sync.html#asyncio.Lock
 _pool_lock = asyncio.Lock()
 
 
@@ -130,22 +132,6 @@ async def get_comments_by_job(job_id: str) -> list[dict]:
         job_id,
     )
     return [dict(r) for r in rows]
-
-
-async def get_report_by_job(job_id: str) -> dict | None:
-    pool = await get_pool()
-    row = await pool.fetchrow(
-        'SELECT * FROM "Report" WHERE job_id = $1 ORDER BY created_at DESC LIMIT 1',
-        job_id,
-    )
-    if not row:
-        return None
-
-    report = dict(row)
-    for key in ("swot", "blue_ocean"):
-        if isinstance(report.get(key), str):
-            report[key] = json.loads(report[key])
-    return report
 
 
 async def search_comments_by_vector(

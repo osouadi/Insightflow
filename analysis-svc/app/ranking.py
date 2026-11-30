@@ -1,6 +1,7 @@
 import math
 
 
+# https://freetext.ai/docs/sentiment-impact-score
 def compute_impact_score(comment: dict) -> float:
     upvotes = max(0, int(comment.get("upvotes", 0)))
     compound = abs(float(comment.get("compound", 0.0)))
@@ -20,14 +21,7 @@ def rank_top_comments(
 
     ranked = sorted(enriched, key=lambda x: x["impact_score"], reverse=True)
 
-    top_positive = [c for c in ranked if float(c.get("compound", 0.0)) >= 0.05][:10]
-    top_negative = [c for c in ranked if float(c.get("compound", 0.0)) <= -0.05][:10]
-
-    return {
-        "top_overall": ranked[:top_k],
-        "top_positive": top_positive,
-        "top_negative": top_negative,
-    }
+    return {"top_overall": ranked[:top_k]}
 
 
 def rerank_for_rag(
