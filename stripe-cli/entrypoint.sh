@@ -31,7 +31,7 @@ echo "Stripe API key retrieved"
 echo "Starting Stripe listener..."
 
 stripe listen \
-  --events checkout.session.completed,customer.subscription.updated,customer.subscription.deleted \
+  --events checkout.session.completed \
   --forward-to http://auth-svc:3002/orgs/billing/webhook \
   > /tmp/stripe.log 2>&1 &
 
