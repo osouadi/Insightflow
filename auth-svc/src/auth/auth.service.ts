@@ -7,6 +7,7 @@ import { MailService } from 'src/mail/mail.service';
 import { MetricsService } from 'src/metrics/metrics.service';
 import { BillingService } from 'src/org/billing.service';
 import { TokenDenylist } from './token-denylist.service';
+import { cancelOrgSubscription } from 'src/org/cancel-subscription';
 
 @Injectable()
 export class AuthService {
@@ -453,6 +454,17 @@ export class AuthService {
 		if (!passwordMatches) { throw new UnauthorizedException('Invalid credentials'); }
 
 		const orgId = user.user_roles_organization[0].org_id;
+
+		const memberCount = await this.prisma.role_and_organization.count({
+			where: { org_id: orgId },
+		});
+		if (memberCount === 1) {
+			await cancelOrgSubscription(this.billing, {
+				userId,
+				organizationId: orgId,
+				role: user.user_roles_organization[0].role,
+			});
+		}
 
 		try {
 			await this.prisma.$transaction(async (tx) => {
