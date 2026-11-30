@@ -18,4 +18,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
 	async lock_organization(tx: Prisma.TransactionClient, orgId: string) {
 		await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${orgId}))`);
 	}
+
+	lock_conflict(error: any): boolean {
+		return error?.code === 'P2034' || error?.code === 'P2028';
+	}
 }
