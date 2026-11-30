@@ -90,10 +90,6 @@
 				{
 					"name": "secret_key",
 					"env": "SECRET_KEY"
-				},
-				{
-					"name": "secret_strip_webhooks",
-					"env": "SECRET_STRIP_WEBHOOKS"
 				}
 			]
 		},
