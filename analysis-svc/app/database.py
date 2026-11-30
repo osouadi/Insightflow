@@ -132,22 +132,6 @@ async def get_comments_by_job(job_id: str) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-async def get_report_by_job(job_id: str) -> dict | None:
-    pool = await get_pool()
-    row = await pool.fetchrow(
-        'SELECT * FROM "Report" WHERE job_id = $1 ORDER BY created_at DESC LIMIT 1',
-        job_id,
-    )
-    if not row:
-        return None
-
-    report = dict(row)
-    for key in ("swot", "blue_ocean"):
-        if isinstance(report.get(key), str):
-            report[key] = json.loads(report[key])
-    return report
-
-
 async def search_comments_by_vector(
     job_id: str,
     query_embedding: list[float],
