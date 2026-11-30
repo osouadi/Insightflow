@@ -65,7 +65,6 @@ export default function SettingsProfile() {
 
 		try {
 			await changeEmail(email, emailPassword);
-			/** refetch GET /auth/me so the navbar and the profile show the new email */
 			await queryClient.invalidateQueries({ queryKey: ["me"] });
 			setEmailNotice("Email changed.");
 			setNewEmail("");

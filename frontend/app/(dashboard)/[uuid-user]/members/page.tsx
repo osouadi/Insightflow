@@ -1,10 +1,8 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2, UserPlus } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMembers } from "@/hooks/useMembers";
@@ -13,8 +11,6 @@ import { isValidEmail, MAX_EMAIL_LENGTH, type Role } from "@/lib/auth";
 
 const ROLES: Role[] = ["Admin", "Analyst", "Viewer"];
 
-/** Organization members: everyone can see the list; only an Admin can invite,
- *  change a role or remove someone (auth-svc enforces it, the page only hides the controls). */
 export default function MembersPage() {
 	const queryClient = useQueryClient();
 	const { members, loading, error, orgId, me } = useMembers();
@@ -76,7 +72,6 @@ export default function MembersPage() {
 					People in your organization and their role.
 					{!isAdmin && " Only an Admin can invite or change members."}
 				</p>
-
 				{isAdmin && (
 					<form className="mt-6 flex flex-col gap-3 sm:flex-row" onSubmit={handleInvite} noValidate>
 						<Input
@@ -171,7 +166,7 @@ export default function MembersPage() {
 												}
 											}}
 											disabled={remove.isPending}
-											className="rounded-lg text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+											className="rounded-lg text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10dark:hover:text-red-400"
 										>
 											<Trash2 className="size-4 text-destructive" />
 										</Button>

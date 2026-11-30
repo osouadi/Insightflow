@@ -64,10 +64,8 @@ export default function ResetPasswordPage() {
 				/>
 				<form className="space-y-6" onSubmit={handleSubmit} noValidate>
 					{/* New Password */}
-
 					<div className="space-y-2">
 						<Label htmlFor="password">New Password</Label>
-
 						<PasswordInput
 							id="password"
 							maxLength={MAX_PASSWORD_LENGTH}
@@ -78,12 +76,9 @@ export default function ResetPasswordPage() {
 							disabled={loading}
 						/>
 					</div>
-
 					{/* Confirm Password */}
-
 					<div className="space-y-2">
 						<Label htmlFor="confirmPassword">Confirm New Password</Label>
-
 						<PasswordInput
 							id="confirmPassword"
 							maxLength={MAX_PASSWORD_LENGTH}
@@ -94,9 +89,7 @@ export default function ResetPasswordPage() {
 							disabled={loading}
 						/>
 					</div>
-
 					{/* Submit */}
-
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}
@@ -111,7 +104,6 @@ export default function ResetPasswordPage() {
 						{loading ? "Saving..." : "Reset Password"}
 					</Button>
 				</form>
-
 				<AuthFooter
 					text="Remember your password?"
 					linkText="Sign in"

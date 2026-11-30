@@ -15,8 +15,6 @@ import { Label } from "@/components/ui/label";
 
 import { acceptInvite, saveToken, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, homePath } from "@/lib/auth";
 
-/** Landing page of the invite email link: /invite/accept#invite_token=<jwt>.
- *  No account exists yet — it is created only when this form is submitted. */
 export default function AcceptInvitePage() {
 	const router = useRouter();
 
@@ -74,13 +72,11 @@ export default function AcceptInvitePage() {
 					title="Join Your Team"
 					description="You have been invited to an organization. Choose a password to create your account."
 				/>
-
 				<form className="space-y-6" onSubmit={handleSubmit} noValidate>
 					<div className="space-y-2">
 						<Label htmlFor="password">
 							Password
 						</Label>
-
 						<PasswordInput
 							id="password"
 							maxLength={MAX_PASSWORD_LENGTH}
@@ -93,12 +89,10 @@ export default function AcceptInvitePage() {
 							required
 						/>
 					</div>
-
 					<div className="space-y-2">
 						<Label htmlFor="confirmPassword">
 							Confirm Password
 						</Label>
-
 						<PasswordInput
 							id="confirmPassword"
 							maxLength={MAX_PASSWORD_LENGTH}
@@ -111,7 +105,6 @@ export default function AcceptInvitePage() {
 							required
 						/>
 					</div>
-
 					<div className="flex items-start space-x-2">
 						<Checkbox
 							id="terms"
@@ -141,13 +134,11 @@ export default function AcceptInvitePage() {
 							.
 						</Label>
 					</div>
-
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}
 						</p>
 					)}
-
 					<Button
 						type="submit"
 						className="w-full"
