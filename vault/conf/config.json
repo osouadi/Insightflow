@@ -106,6 +106,11 @@
 			"name": "grafana",
 			"values": [
 				{
+					"name": "user",
+					"env": "GRAFANA_ADMIN_USER",
+					"default": "admin"
+				},
+				{
 					"name": "password",
 					"env": "GRAFANA_ADMIN_PASSWORD"
 				}
