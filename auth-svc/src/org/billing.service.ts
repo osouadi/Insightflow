@@ -450,10 +450,10 @@ export class BillingService {
 			const subscriptions = await this.stripe.subscriptions.list({
 				customer: customerId,
 				status: 'all',
-				limit: 100
+				limit: 100,
 			});
 
-			for await (const subscription of subscriptions.data) {
+			for (const subscription of subscriptions.data) {
 				if (
 					subscription.status !== 'canceled' &&
 					subscription.status !== 'incomplete_expired'
