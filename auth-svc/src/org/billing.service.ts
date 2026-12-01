@@ -385,8 +385,8 @@ export class BillingService {
 			const organization = await this.prisma.organization.findUnique({
 				where: { id: org.id },
 				include: {
-        			subscription: true,
-    			},
+					subscription: true,
+				},
 			});
 
 			if (!organization) {
@@ -410,12 +410,66 @@ export class BillingService {
 				);
 			}
 
+			let customerId = organization.stripeCustomerId;
+
+			if (!customerId) {
+				const customer = await this.stripe.customers.create(
+					{
+						metadata: {
+							organizationId: org.id,
+						},
+					},
+					{
+						idempotencyKey: `customer-${org.id}`,
+					},
+				);
+
+				customerId = customer.id;
+
+				await this.prisma.organization.update({
+					where: { id: org.id },
+					data: {
+						stripeCustomerId: customerId,
+					},
+				});
+			}
+
+
+			const sessions = this.stripe.checkout.sessions.list({
+				customer: customerId,
+				status: 'open',
+			});
+
+			for await (const session of sessions) {
+				if (session.mode === 'subscription') {
+					await this.stripe.checkout.sessions.expire(session.id);
+				}
+			}
+
+
+			const subscriptions = await this.stripe.subscriptions.list({
+				customer: customerId,
+				status: 'all',
+			});
+
+			for await (const subscription of subscriptions) {
+				if (
+					subscription.status !== 'canceled' &&
+					subscription.status !== 'incomplete_expired'
+				) {
+					throw new ConflictException(
+						'You already have a subscription',
+					);
+				}
+			}
+
 			const billingUrl =
 				`${this.frontendUrl}/${identity.userId}/billing`;
 
+
 			const session = await this.stripe.checkout.sessions.create({
 				mode: 'subscription',
-				customer: organization.stripeCustomerId ?? undefined,
+				customer: customerId,
 				client_reference_id: org.id,
 				line_items: [
 					{
@@ -426,6 +480,12 @@ export class BillingService {
 				success_url: billingUrl,
 				cancel_url: billingUrl,
 			});
+
+			if (!session.url) {
+				throw new ServiceUnavailableException(
+					'Checkout URL not available',
+				);
+			}
 
 			return { url: session.url };
 
