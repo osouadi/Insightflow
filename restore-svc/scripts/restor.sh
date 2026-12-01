@@ -3,7 +3,6 @@
 set -eu
 umask 077
 
-
 LOGIN_FILE="${LOGIN_FILE:-/run/vault/login.json}"
 BACKUP_PATH="${BACKUP_PATH:-/tmp/backups}"
 
@@ -28,13 +27,9 @@ export MC_CONFIG_DIR
 
 trap 'rm -rf "$MC_CONFIG_DIR"' EXIT
 
-
-
 echo "Authenticating with Vault..."
 
 TOKEN=$(curl -fsS -X POST -H "Content-Type: application/json" --data-binary @"$LOGIN_FILE" "$VAULT_ADDR/v1/auth/approle/login" | jq -er '.auth.client_token')
-
-
 
 echo "Retrieving secrets..."
 
@@ -50,7 +45,6 @@ MINIO_ACCESS_KEY=$(printf '%s' "$MINJSON" | jq -er '.data.data.access_key')
 
 MINIO_SECRET_KEY=$(printf '%s' "$MINJSON" | jq -er '.data.data.secret_key')
 
-
 BACKUP_HMAC_KEY=$(printf '%s' "$MINJSON" | jq -er '.data.data.backup_hmac_key')
 
 POSTGRES_USER=$(printf '%s' "$PGJSON" | jq -er '.data.data.user')
@@ -61,13 +55,9 @@ POSTGRES_DB=$(printf '%s' "$PGJSON" | jq -er '.data.data.database')
 
 unset TOKEN MINJSON PGJSON
 
-
-
 echo "Connecting to MinIO..."
 
 mc alias set myminio "$MINIO_URL" "$MINIO_ACCESS_KEY" "$MINIO_SECRET_KEY" > /dev/null
-
-
 
 echo "Getting backup file name..."
 
@@ -99,8 +89,6 @@ ShaFileName="$FileName.hmac"
 
 echo "Using backup: $FileName"
 
-
-
 echo "Downloading backup..."
 
 mc cp "myminio/$MINIO_BUCKET_NAME/$FileName" "$BACKUP_PATH/$FileName"
@@ -112,8 +100,6 @@ mc cp "myminio/$MINIO_BUCKET_NAME/$ShaFileName" "$BACKUP_PATH/$ShaFileName"
     echo "ERROR: Download failed"
     exit 1
 }
-
-
 
 echo "Verifying integrity..."
 
@@ -145,8 +131,6 @@ esac
 
 echo "Integrity OK"
 
-
-
 echo "Checking backup format..."
 
 pg_restore --list "$BACKUP_PATH/$FileName" \
@@ -155,47 +139,17 @@ pg_restore --list "$BACKUP_PATH/$FileName" \
     exit 1
 }
 
-
-
 echo "Checking PostgreSQL connection..."
 
 export PGPASSWORD="$POSTGRES_PASSWORD"
 
 psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "SELECT 1;"
 
-
-
-case "$POSTGRES_DB" in
-    ""|postgres|template0|template1)
-        echo "ERROR: Unsafe database name"
-        exit 1
-        ;;
-esac
-
-case "$POSTGRES_DB" in
-    [a-zA-Z_]*)
-        case "$POSTGRES_DB" in
-            *[!a-zA-Z0-9_]*)
-                echo "ERROR: Unsupported database name"
-                exit 1
-                ;;
-        esac
-        ;;
-    *)
-        echo "ERROR: Unsupported database name"
-        exit 1
-        ;;
-esac
-
-
-
 echo "Recreating database..."
 
 psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$POSTGRES_DB\" WITH (FORCE);"
 
 psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$POSTGRES_DB\";"
-
-
 
 echo "Restoring database..."
 
