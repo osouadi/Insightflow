@@ -4,7 +4,10 @@ import {
   IsOptional,
   IsIn,
   IsObject,
+  MaxLength,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CustomerPersonaDto {
@@ -56,6 +59,7 @@ export class CreateJobDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   name?: string;
 
   @ApiProperty({
@@ -64,6 +68,7 @@ export class CreateJobDto {
   })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(200)
   target: string;
 
   @ApiPropertyOptional({ type: CustomerPersonaDto })
