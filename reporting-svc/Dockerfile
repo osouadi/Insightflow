@@ -3,7 +3,6 @@ FROM node:22-trixie-slim
 WORKDIR /build
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    bash \
     curl \
     jq \
     ca-certificates \
@@ -32,7 +31,5 @@ RUN set -e; \
     rm -rf "$(pnpm store path)"
 
 WORKDIR /app
-
-EXPOSE 3003
 
 CMD ["./start.sh"]

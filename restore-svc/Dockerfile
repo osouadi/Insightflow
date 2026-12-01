@@ -23,11 +23,8 @@ RUN set -eux; \
     chmod 755 /usr/local/bin/mc; \
     mc --version
 
-RUN mkdir -p /app /tmp/backups && \
-    chown -R postgres:postgres /app /tmp/backups
-
 WORKDIR /app
 
 COPY --chmod=755 ./scripts/restor.sh /app/restore.sh
 
-ENTRYPOINT ["/bin/sh", "/app/restore.sh"]
+ENTRYPOINT ["/app/restore.sh"]

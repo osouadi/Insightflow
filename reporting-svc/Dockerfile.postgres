@@ -7,16 +7,13 @@ RUN corepack enable && corepack prepare pnpm@12.6.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY prisma.config.ts ./
 COPY prisma ./prisma
-COPY prisma ./prisma
 
 RUN pnpm install --frozen-lockfile
 
 FROM pgvector/pgvector:pg17
 
-USER root
-
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl jq ca-certificates && \
+    apt-get install -y --no-install-recommends curl jq && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=prisma-builder /usr/local/bin/node /usr/local/bin/node
@@ -28,9 +25,7 @@ COPY --from=prisma-builder /app/prisma ./prisma
 COPY --from=prisma-builder /app/prisma.config.ts ./
 COPY --from=prisma-builder /app/package.json ./
 
-COPY ./scripts/start-postgres.sh /app/start-postgres.sh
-
-RUN chmod +x /app/start-postgres.sh
+COPY --chmod=755 ./scripts/start-postgres.sh /app/start-postgres.sh
 
 COPY --chmod=755 ./scripts/postgres-vault-entrypoint.sh \
     /usr/local/bin/postgres-vault-entrypoint.sh
