@@ -333,6 +333,7 @@ export class AuthService {
 		await this.prisma.user.update({
 			where: { id: userId }, data: { password: hash },
 		})
+		await this.denylist.revokeUser(userId);
 
 		this.metrics.passwordChanges.inc({ kind: 'change' });
 
