@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { changeEmail, changePassword, deleteMyData, exportMyData, isValidEmail, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, MAX_EMAIL_LENGTH } from "@/lib/auth";
+import { changeEmail, changePassword, clearToken, deleteMyData, exportMyData, isValidEmail, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, MAX_EMAIL_LENGTH } from "@/lib/auth";
 import ApiKey from "@/components/settings/apiKey";
 import TwoFactor from "@/components/settings/twoFactor";
 import Organization from "@/components/settings/organization";
@@ -98,11 +98,11 @@ export default function SettingsProfile() {
 		setSavingPassword(true);
 
 		try {
-			const message = await changePassword(currentPassword, newPassword);
-			setPasswordNotice(message);
-			setCurrentPassword("");
-			setNewPassword("");
-			setConfirmPassword("");
+			await changePassword(currentPassword, newPassword);
+			clearToken();
+			queryClient.clear();
+			router.replace("/login");
+			return;
 		} catch (err) {
 			setPasswordError(err instanceof Error ? err.message : "Something went wrong.");
 		} finally {
