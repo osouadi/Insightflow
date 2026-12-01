@@ -1,10 +1,24 @@
-import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { ReportingModule } from "./reporting/reporting.module";
+import { BackupsModule } from "./backups/backups.module";
+import { ScheduleModule } from "@nestjs/schedule";
+import { MetricsModule } from "./metrics/metrics.module";
+import { HealthModule } from "./health/health.module";
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+	imports: [
+		ConfigModule.forRoot({
+			isGlobal: true,
+			envFilePath: ".env",
+		}),
+		ReportingModule,
+		BackupsModule,
+		ScheduleModule.forRoot(),
+		MetricsModule,
+		HealthModule,
+	],
+	controllers: [],
+	providers: [],
 })
 export class AppModule {}

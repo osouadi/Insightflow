@@ -1,0 +1,3 @@
+#!/bin/sh
+
+exec node /app/dist/src/main.js

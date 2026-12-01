@@ -1,0 +1,261 @@
+import {
+  ConflictException,
+  Injectable,
+  OnModuleInit,
+  OnModuleDestroy,
+  Logger,
+  NotFoundException,
+  HttpException,
+  ServiceUnavailableException,
+  GatewayTimeoutException,
+} from '@nestjs/common';
+import { Queue } from 'bullmq';
+
+import { randomUUID } from 'crypto';
+import { CreateJobDto } from './dto/create-job.dto';
+import {
+  DatabaseService,
+  JobRecord,
+  ReportRecord,
+} from '../database/database.service';
+import { EventsGateway } from '../events/events.gateway';
+import { AuthenticatedUser } from '../auth/jwt-auth.guard';
+import { jobCreated } from '../metrics/metrics';
+import { UpdateJobDto } from './dto/update-job.dto';
+
+const JOB_MODES: Record<string, string> = {
+  keyword: 'Keyword',
+  subreddit: 'Subreddit',
+  post: 'Post',
+  user: 'User',
+};
+
+@Injectable()
+export class JobsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(JobsService.name);
+  private scrapeQueue: Queue | null = null;
+
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly eventsGateway: EventsGateway,
+  ) {}
+
+  onModuleInit() {
+    const host = process.env.REDIS_HOST || 'redis';
+    const port = parseInt(process.env.REDIS_PORT || '6379', 10);
+
+    try {
+      this.scrapeQueue = new Queue('scrape-job', {
+        connection: {
+          host,
+          port,
+          maxRetriesPerRequest: null,
+          connectTimeout: 3000,
+        },
+      });
+      this.logger.log(
+        `Connected BullMQ to Redis at ${host}:${port} on queue [scrape-job]`,
+      );
+    } catch (err: any) {
+      this.logger.warn(
+        `Redis connection failed: ${err.message}. Using resilient fallback queue.`,
+      );
+    }
+  }
+
+  async onModuleDestroy() {
+    if (this.scrapeQueue) {
+      await this.scrapeQueue.close();
+    }
+  }
+
+  async createJob(dto: CreateJobDto, user: AuthenticatedUser) {
+    const target = dto.target.trim();
+    const name = dto.name?.trim() || target;
+    const jobId = randomUUID();
+    const now = new Date().toISOString();
+
+    const orgDescription =
+      await this.databaseService.findOrganizationDescription(user.org_id);
+    const persona = dto.customer_persona;
+
+    const jobRecord: JobRecord = {
+      id: jobId,
+      org_id: user.org_id,
+      created_by: user.id,
+      name,
+      target,
+      mode: JOB_MODES[dto.mode.toLowerCase()],
+      status: 'Queued',
+      customer_persona: {
+        description:
+          persona?.description ||
+          orgDescription ||
+          'general market demographic',
+        price_sensitivity: persona?.price_sensitivity || 'budget',
+        top_priority: persona?.top_priority || 'cost_saving',
+      },
+      created_at: now,
+    };
+    await this.databaseService.saveJob(jobRecord);
+    jobCreated.inc();
+
+    if (!this.scrapeQueue) {
+      await this.databaseService.updateJobStatus(jobId, 'failed');
+      throw new ServiceUnavailableException('scrape queue unavailable');
+    }
+
+    let queueTimer: NodeJS.Timeout | undefined;
+    try {
+      await Promise.race([
+        this.scrapeQueue.add(
+          'scrape',
+          {
+            id: jobId,
+            target,
+            mode: dto.mode.toLowerCase(),
+            org_id: user.org_id,
+            created_by: user.id,
+            customer_persona: jobRecord.customer_persona,
+          },
+          {
+            jobId,
+            attempts: 3,
+            backoff: {
+              type: 'exponential',
+              delay: 2000,
+            },
+          },
+        ),
+        new Promise((_, reject) => {
+          queueTimer = setTimeout(
+            () => reject(new Error('queue timeout')),
+            3000,
+          );
+        }),
+      ]);
+      this.logger.log(`Enqueued job ${jobId} to BullMQ queue [scrape-job]`);
+    } catch (err: any) {
+      this.logger.warn(`Failed to enqueue job ${jobId}: ${err.message}`);
+      await this.databaseService.updateJobStatus(jobId, 'failed');
+      throw new ServiceUnavailableException('could not enqueue job');
+    } finally {
+      if (queueTimer) clearTimeout(queueTimer);
+    }
+
+    // Broadcast real-time WebSocket event
+    void this.eventsGateway.broadcastJobStatus(jobId, 'queued');
+    return jobRecord;
+  }
+
+  async ragQuery(jobId: string, query: string, user: AuthenticatedUser) {
+    await this.getJobById(jobId, user);
+    const base = process.env.ANALYSIS_SVC_URL || 'http://analysis-svc:8001';
+
+    let response: Response;
+    try {
+      response = await fetch(`${base}/rag/query`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job_id: jobId, query }),
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (err: any) {
+      if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+        throw new GatewayTimeoutException('analysis-svc timed out');
+      }
+      throw new HttpException('analysis-svc unreachable', 502);
+    }
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new HttpException(
+        data?.detail ?? 'analysis-svc could not answer',
+        response.status,
+      );
+    }
+    return data;
+  }
+
+  async requeueJob(id: string, user: AuthenticatedUser) {
+    const job = await this.getJobById(id, user);
+    const status = job.status.toLowerCase();
+
+    if (status === 'running' || status === 'scraping' || status === 'queued') {
+      throw new ConflictException(
+        `Job ${id} is ${status}; wait until it finishes or fails`,
+      );
+    }
+    if (!this.scrapeQueue) {
+      await this.databaseService.updateJobStatus(job.id, 'Failed');
+      throw new ServiceUnavailableException('scrape queue unavailable');
+    }
+
+    try {
+      await this.scrapeQueue.add(
+        'scrape',
+        {
+          id: job.id,
+          target: job.target,
+          mode: String(job.mode).toLowerCase(),
+          org_id: job.org_id,
+          created_by: job.created_by,
+          customer_persona: job.customer_persona,
+        },
+        {
+          jobId: `${job.id}-${Date.now()}`,
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+        },
+      );
+    } catch (err: any) {
+      this.logger.error(`Failed to requeue job ${job.id}: ${err.message}`);
+      await this.databaseService.updateJobStatus(job.id, 'Failed');
+      throw new ServiceUnavailableException('could not queue job');
+    }
+
+    await this.databaseService.updateJobStatus(job.id, 'Queued');
+    void this.eventsGateway.broadcastJobStatus(job.id, 'queued');
+    return this.getJobById(job.id, user);
+  }
+
+  async listJobs(user: AuthenticatedUser): Promise<JobRecord[]> {
+    return this.databaseService.findJobsByOrg(user.org_id);
+  }
+
+  async updateJob(id: string, dto: UpdateJobDto, user: AuthenticatedUser) {
+    await this.getJobById(id, user);
+    await this.databaseService.updateJob(id, user.org_id, dto.name.trim());
+    return this.getJobById(id, user);
+  }
+
+  async deleteJob(id: string, user: AuthenticatedUser): Promise<void> {
+    const job = await this.getJobById(id, user);
+    const status = job.status.toLowerCase();
+
+    if (status === 'running' || status === 'scraping' || status === 'queued') {
+      throw new ConflictException(
+        `Job ${id} is ${status}; wait until it finishes or fails`,
+      );
+    }
+    await this.databaseService.deleteJob(id, user.org_id);
+  }
+  async getJobById(id: string, user: AuthenticatedUser): Promise<JobRecord> {
+    const job = await this.databaseService.findJobById(id);
+    if (!job || job.org_id !== user.org_id) {
+      throw new NotFoundException(`No job found with ID ${id}`);
+    }
+    return job;
+  }
+
+  async getReportByJobId(
+    id: string,
+    user: AuthenticatedUser,
+  ): Promise<ReportRecord> {
+    await this.getJobById(id, user);
+    const report = await this.databaseService.findReportByJobId(id);
+    if (!report) {
+      throw new NotFoundException(`No report found for job ID ${id}`);
+    }
+    return report;
+  }
+}

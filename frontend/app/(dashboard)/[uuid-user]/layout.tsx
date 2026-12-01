@@ -1,38 +1,31 @@
-import { ReactNode } from "react";
+import { DashboardNavbar } from "@/components/dashboard/layout/navbar";
+import { AppSidebar } from "@/components/dashboard/layout/sidebar";
+import FloatingChatWidget from "@/components/message/FloatingChatWidget";
+import { AuthGuard } from "@/components/auth/auth-guard";
+import {
+  SidebarProvider,
+  SidebarTrigger,
+  SidebarInset,
+} from "@/components/ui/sidebar";
+import { Toaster } from "sonner";
 
-import { DashboardHeader } from "@/components/dashboard/layout/dashboard-header";
-import { DashboardSidebar } from "@/components/dashboard/layout/dashboard-sidebar";
-
-interface DashboardLayoutProps {
-  children: ReactNode;
-}
-
-export default function DashboardLayout({
-  children,
-}: DashboardLayoutProps) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-background">
+    <AuthGuard>
+      <SidebarProvider className="w-full min-w-0 bg-gray-200 p-2 dark:bg-black">
+        <AppSidebar />
+        <SidebarInset className="min-w-0 flex-1 border">
+          <DashboardNavbar />
 
-      {/* Sidebar */}
+          <Toaster position="bottom-right" theme="dark" richColors />
 
-      <DashboardSidebar />
+          <main className="w-full min-w-0 max-w-full flex-1 p-3">
+            {children}
+          </main>
+        </SidebarInset>
 
-      {/* Main */}
-
-      <div className="flex min-h-screen flex-1 flex-col">
-
-        {/* Header */}
-
-        <DashboardHeader />
-
-        {/* Page */}
-
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8">
-          {children}
-        </main>
-
-      </div>
-
-    </div>
+        <FloatingChatWidget />
+      </SidebarProvider>
+    </AuthGuard>
   );
 }

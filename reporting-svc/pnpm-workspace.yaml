@@ -1,0 +1,9 @@
+allowBuilds:
+  '@parcel/watcher': true
+  '@prisma/engines': true
+  '@scarf/scarf': true
+  esbuild: true
+  msgpackr-extract: false
+  prisma: true
+  unrs-resolver: true
+  workerd: false

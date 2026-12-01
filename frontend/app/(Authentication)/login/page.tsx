@@ -1,9 +1,14 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { AuthFooter } from "@/components/auth/auth-footer";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { PasswordInput } from "@/components/auth/password-input";
 import { SocialLogin } from "@/components/auth/social-login";
 
 import { Button } from "@/components/ui/button";
@@ -11,95 +16,125 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import { login, saveToken, homePath, isValidEmail, MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH } from "@/lib/auth";
+
+import { RedirectIfLoggedIn } from "@/components/auth/redirect-if-logged-in";
+
 export default function LoginPage() {
-  return (
-    <AuthLayout>
-      <AuthCard>
-        <AuthHeader
-          title="Welcome Back"
-          description="Sign in to your InsightFlow account to continue."
-        />
+	const router = useRouter();
 
-        <form className="space-y-6">
+	const [email, setEmail] = useState<string>("");
+	const [password, setPassword] = useState<string>("");
+	const [remember, setRemember] = useState<boolean>(false);
+	const [error, setError] = useState<string>("");
+	const [loading, setLoading] = useState<boolean>(false);
 
-          {/* Email */}
+	async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+		e.preventDefault();
 
-          <div className="space-y-2">
-            <Label htmlFor="email">
-              Email Address
-            </Label>
+		setError("");
+		if (!email.trim() || !password) {
+			setError("Enter your email and password.");
+			return;
+		}
+		if (!isValidEmail(email.trim())) {
+			setError("Enter a valid email address.");
+			return;
+		}
+		setLoading(true);
 
-            <Input
-              id="email"
-              type="email"
-              placeholder="john@example.com"
-              autoComplete="email"
-            />
-          </div>
+		try {
+			const result = await login(email.trim(), password);
+			if ('two_factor_required' in result) {
+				router.replace(`/login/2fa#two_factor_token=${result.two_factor_token}&remember=${remember ? 1 : 0}`)
+				return;
+			}
+			saveToken(result.access_token, remember);
+			router.replace(homePath(result.user.id));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Something went wrong.");
+		} finally {
+			setLoading(false);
+		}
+	}
 
-          {/* Password */}
-
-          <div className="space-y-2">
-
-            <div className="flex items-center justify-between">
-
-              <Label htmlFor="password">
-                Password
-              </Label>
-
-              <Link
-                href="/forgot-password"
-                className="text-sm text-primary hover:underline"
-              >
-                Forgot password?
-              </Link>
-
-            </div>
-
-            <Input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              autoComplete="current-password"
-            />
-
-          </div>
-
-          {/* Remember */}
-
-          <div className="flex items-center space-x-2">
-
-            <Checkbox id="remember" />
-
-            <Label
-              htmlFor="remember"
-              className="font-normal"
-            >
-              Remember me
-            </Label>
-
-          </div>
-
-          {/* Submit */}
-
-          <Button
-            type="submit"
-            className="w-full"
-            size="lg"
-          >
-            Sign In
-          </Button>
-
-        </form>
-
-        <SocialLogin />
-
-        <AuthFooter
-          text="Don't have an account?"
-          linkText="Create one"
-          href="/register"
-        />
-      </AuthCard>
-    </AuthLayout>
-  );
+	return (
+		<AuthLayout>
+			<RedirectIfLoggedIn />
+			<AuthCard>
+				<AuthHeader
+					title="Welcome Back"
+					description="Sign in to your InsightFlow account to continue."
+				/>
+				<form className="space-y-6" onSubmit={handleSubmit} noValidate>
+					{/* email */}
+					<div className="space-y-2">
+						<Label htmlFor="email">Email Address</Label>
+						<Input
+							id="email"
+							maxLength={MAX_EMAIL_LENGTH}
+							name="email"
+							type="email"
+							placeholder="john@example.com"
+							autoComplete="email"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							disabled={loading}
+							required
+						/>
+					</div>
+					{/* Password */}
+					<div className="space-y-2">
+						<div className="flex items-center justify-between">
+							<Label htmlFor="password">Password</Label>
+							<Link
+								href="/forgot-password"
+								className="text-sm text-primary hover:underline"
+							>
+								Forgot password?
+							</Link>
+						</div>
+						<PasswordInput
+							id="password"
+							maxLength={MAX_PASSWORD_LENGTH}
+							name="password"
+							placeholder="••••••••"
+							autoComplete="current-password"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							disabled={loading}
+							required
+						/>
+					</div>
+					{/* Remember */}
+					<div className="flex items-center space-x-2">
+						<Checkbox
+							id="remember"
+							checked={remember}
+							onCheckedChange={(checked) => setRemember(checked)}
+							disabled={loading}
+						/>
+						<Label htmlFor="remember" className="font-normal">
+							Remember me
+						</Label>
+					</div>
+					{error && (
+						<p role="alert" className="text-sm text-destructive">
+							{error}
+						</p>
+					)}
+					{/* Submit */}
+					<Button type="submit" className="w-full" size="lg" disabled={loading}>
+						{loading ? "Signing in..." : "Sign In"}
+					</Button>
+				</form>
+				<SocialLogin />
+				<AuthFooter
+					text="Don't have an account?"
+					linkText="Create one"
+					href="/register"
+				/>
+			</AuthCard>
+		</AuthLayout>
+	);
 }

@@ -1,0 +1,408 @@
+{
+	"secrets": [
+		{
+			"name": "scraper-svc",
+			"values": [
+				{
+					"name": "session_count",
+					"env": "SESSION_COUNT",
+					"default": "1"
+				},
+				{
+					"name": "session_1",
+					"env": "REDDIT_SESSION_1"
+				},
+				{
+					"name": "client_id_1",
+					"env": "REDDIT_CLIENT_ID_1",
+					"default": ""
+				},
+				{
+					"name": "client_secret_1",
+					"env": "REDDIT_CLIENT_SECRET_1",
+					"default": ""
+				},
+				{
+					"name": "session_2",
+					"env": "REDDIT_SESSION_2",
+					"default": ""
+				},
+				{
+					"name": "client_id_2",
+					"env": "REDDIT_CLIENT_ID_2",
+					"default": ""
+				},
+				{
+					"name": "client_secret_2",
+					"env": "REDDIT_CLIENT_SECRET_2",
+					"default": ""
+				},
+				{
+					"name": "session_3",
+					"env": "REDDIT_SESSION_3",
+					"default": ""
+				},
+				{
+					"name": "client_id_3",
+					"env": "REDDIT_CLIENT_ID_3",
+					"default": ""
+				},
+				{
+					"name": "client_secret_3",
+					"env": "REDDIT_CLIENT_SECRET_3",
+					"default": ""
+				},
+				{
+					"name": "session_4",
+					"env": "REDDIT_SESSION_4",
+					"default": ""
+				},
+				{
+					"name": "client_id_4",
+					"env": "REDDIT_CLIENT_ID_4",
+					"default": ""
+				},
+				{
+					"name": "client_secret_4",
+					"env": "REDDIT_CLIENT_SECRET_4",
+					"default": ""
+				}
+				,
+				{
+					"name": "session_5",
+					"env": "REDDIT_SESSION_5",
+					"default": ""
+				},
+				{
+					"name": "client_id_5",
+					"env": "REDDIT_CLIENT_ID_5",
+					"default": ""
+				},
+				{
+					"name": "client_secret_5",
+					"env": "REDDIT_CLIENT_SECRET_5",
+					"default": ""
+				},
+				{
+					"name": "session_6",
+					"env": "REDDIT_SESSION_6",
+					"default": ""
+				},
+				{
+					"name": "client_id_6",
+					"env": "REDDIT_CLIENT_ID_6",
+					"default": ""
+				},
+				{
+					"name": "client_secret_6",
+					"env": "REDDIT_CLIENT_SECRET_6",
+					"default": ""
+				},
+				{
+					"name": "session_7",
+					"env": "REDDIT_SESSION_7",
+					"default": ""
+				},
+				{
+					"name": "client_id_7",
+					"env": "REDDIT_CLIENT_ID_7",
+					"default": ""
+				},
+				{
+					"name": "client_secret_7",
+					"env": "REDDIT_CLIENT_SECRET_7",
+					"default": ""
+				},
+				{
+					"name": "session_8",
+					"env": "REDDIT_SESSION_8",
+					"default": ""
+				},
+				{
+					"name": "client_id_8",
+					"env": "REDDIT_CLIENT_ID_8",
+					"default": ""
+				},
+				{
+					"name": "client_secret_8",
+					"env": "REDDIT_CLIENT_SECRET_8",
+					"default": ""
+				},
+				{
+					"name": "session_9",
+					"env": "REDDIT_SESSION_9",
+					"default": ""
+				},
+				{
+					"name": "client_id_9",
+					"env": "REDDIT_CLIENT_ID_9",
+					"default": ""
+				},
+				{
+					"name": "client_secret_9",
+					"env": "REDDIT_CLIENT_SECRET_9",
+					"default": ""
+				},
+				{
+					"name": "session_10",
+					"env": "REDDIT_SESSION_10",
+					"default": ""
+				},
+				{
+					"name": "client_id_10",
+					"env": "REDDIT_CLIENT_ID_10",
+					"default": ""
+				},
+				{
+					"name": "client_secret_10",
+					"env": "REDDIT_CLIENT_SECRET_10",
+					"default": ""
+				}
+			]
+		},
+		{
+			"name": "database",
+			"values": [
+				{
+					"name": "user",
+					"env": "POSTGRES_USER"
+				},
+				{
+					"name": "password",
+					"env": "POSTGRES_PASSWORD"
+				},
+				{
+					"name": "database",
+					"env": "POSTGRES_DB"
+				},
+				{
+					"name": "database_url",
+					"env": "DATABASE_URL"
+				}
+			]
+		},
+		{
+			"name": "gateway-svc",
+			"values": [
+				{
+					"name": "jwt_secret",
+					"env": "JWT_SECRET"
+				}
+			]
+		},
+		{
+			"name": "auth-svc",
+			"values": [
+				{
+					"name": "forty_two_client_id",
+					"env": "FORTYTWO_CLIENT_ID"
+				},
+				{
+					"name": "forty_two_client_secret",
+					"env": "FORTYTWO_CLIENT_SECRET"
+				},
+				{
+					"name": "mail_user",
+					"env": "MAIL_USER"
+				},
+				{
+					"name": "mail_pass",
+					"env": "MAIL_PASS"
+				},
+				{
+					"name": "secret_key",
+					"env": "SECRET_KEY"
+				}
+			]
+		},
+		{
+			"name": "analysis-svc",
+			"values": [
+				{
+					"name": "openrouter_api_key",
+					"env": "OPENROUTER_API_KEY"
+				}
+			]
+		},
+		{
+			"name": "grafana",
+			"values": [
+				{
+					"name": "user",
+					"env": "GRAFANA_ADMIN_USER",
+					"default": "admin"
+				},
+				{
+					"name": "password",
+					"env": "GRAFANA_ADMIN_PASSWORD"
+				}
+			]
+		},
+		{
+			"name": "minio",
+			"values": [
+				{
+					"name": "user",
+					"env": "MINIO_ROOT_USER"
+				},
+				{
+					"name": "password",
+					"env": "MINIO_ROOT_PASSWORD"
+				},
+				{
+					"name": "access_key",
+					"env": "MINIO_ACCESS_KEY"
+				},
+				{
+					"name": "secret_key",
+					"env": "MINIO_SECRET_KEY"
+				},
+				{
+					"name": "backup_hmac_key",
+					"env": "BACKUP_HMAC_KEY"
+				}
+			]
+		}
+	],
+	"policies": [
+		{
+			"name": "analysis-svc",
+			"paths": {
+				"analysis-svc": [
+					"read"
+				],
+				"database": [
+					"read"
+				]
+			}
+		},
+		{
+			"name": "reporting-svc",
+			"paths": {
+				"minio": [
+					"read"
+				],
+				"database": [
+					"read"
+				]
+			}
+		},
+		{
+			"name": "auth-svc",
+			"paths": {
+				"auth-svc": [
+					"read",
+					"patch"
+				],
+				"gateway-svc": [
+					"read"
+				],
+				"database": [
+					"read"
+				]
+			}
+		},
+		{
+			"name": "grafana",
+			"paths": {
+				"grafana": [
+					"read"
+				],
+				"database": [
+					"read"
+				]
+			}
+		},
+		{
+			"name": "scraper-svc",
+			"paths": {
+				"scraper-svc": [
+					"read"
+				],
+				"database": [
+					"read"
+				]
+			}
+		},
+		{
+			"name": "gateway-svc",
+			"paths": {
+				"gateway-svc": [
+					"read"
+				],
+				"database": [
+					"read"
+				]
+			}
+		},
+		{
+			"name": "minio",
+			"paths": {
+				"minio": [
+					"read"
+				],
+				"database": [
+					"read"
+				]
+			}
+		},
+		{
+			"name": "database",
+			"paths": {
+				"database": [
+					"read"
+				]
+			}
+		}
+	],
+	"roles": [
+		{
+			"name": "analysis-svc",
+			"token_policies": [
+				"analysis-svc"
+			]
+		},
+		{
+			"name": "reporting-svc",
+			"token_policies": [
+				"reporting-svc"
+			]
+		},
+		{
+			"name": "auth-svc",
+			"token_policies": [
+				"auth-svc"
+			]
+		},
+		{
+			"name": "grafana",
+			"token_policies": [
+				"grafana"
+			]
+		},
+		{
+			"name": "scraper-svc",
+			"token_policies": [
+				"scraper-svc"
+			]
+		},
+		{
+			"name": "gateway-svc",
+			"token_policies": [
+				"gateway-svc"
+			]
+		},
+		{
+			"name": "minio",
+			"token_policies": [
+				"minio"
+			]
+		},
+		{
+			"name": "database",
+			"token_policies": [
+				"database"
+			]
+		}
+	]
+}
