@@ -3,7 +3,7 @@
 set -eu
 
 echo "Checking dependencies..."
-SVCS="reporting-svc auth-svc nginx frontend gateway-svc scraper-svc analysis-svc redis prometheus grafana postgres-exporter redis-exporter"
+SVCS="reporting-svc auth-svc nginx frontend gateway-svc scraper-svc analysis-svc redis prometheus grafana postgres-exporter redis-exporter stripe-cli"
 docker compose up --wait vault minio postgres
 
 echo "Stopping services..."
