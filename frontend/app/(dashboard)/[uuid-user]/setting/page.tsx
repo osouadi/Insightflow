@@ -98,8 +98,8 @@ export default function SettingsProfile() {
 		setSavingPassword(true);
 
 		try {
-			await changePassword(currentPassword, newPassword);
-			setPasswordNotice("Password changed.");
+			const message = await changePassword(currentPassword, newPassword);
+			setPasswordNotice(message);
 			setCurrentPassword("");
 			setNewPassword("");
 			setConfirmPassword("");

@@ -7,7 +7,7 @@ s ?=
 
 
 
-.PHONY: up down clean cleardb exec logs ps re
+.PHONY: up down clean cleardb exec logs ps re recover
 
 up: $(CERT)
 	$(COMPOSE) up -d --build
@@ -39,10 +39,6 @@ re: clean up
 recover:
 	chmod +x ./recover.sh
 	./recover.sh
-
-CERT_DIR := nginx/cert
-KEY := $(CERT_DIR)/server.key
-CERT := $(CERT_DIR)/server.pem
 
 $(KEY):
 	mkdir -p $(CERT_DIR)

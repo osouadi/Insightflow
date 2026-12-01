@@ -140,7 +140,7 @@ export async function logout(): Promise<void> {
 	}
 }
 
-export async function changePassword(current_password: string, new_password: string): Promise<void> {
+export async function changePassword(current_password: string, new_password: string): Promise<string> {
 	const response = await fetch("/api/auth/change-password", {
 		method: "POST",
 		headers: { "Content-Type": "application/json", ...authHeaders() },
@@ -151,6 +151,7 @@ export async function changePassword(current_password: string, new_password: str
 	if (!response.ok) {
 		throw new Error(Array.isArray(data?.message) ? data.message.join(", ") : data?.message ?? "Could not change the password");
 	}
+	return data?.message ?? "Password changed.";
 }
 
 /** POST /auth/2fa/setup */
