@@ -93,7 +93,10 @@ class SessionManager:
 		for i in range(len(api)):
 			if (None in api[i] and sessions[i] is None):
 				continue
-			self._buckets.append(SessionBucket(api[i], sessions[i]))
+			bucket = SessionBucket(api[i], sessions[i])
+			if not bucket._use_api and bucket._session is None:
+				continue
+			self._buckets.append(bucket)
 		size = len(self._buckets)
 		if size == 0:
 			raise RuntimeError("No valid credentials exist")

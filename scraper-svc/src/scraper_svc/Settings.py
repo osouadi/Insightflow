@@ -60,9 +60,12 @@ class Settings:
 
 		data: dict[str,str] = cast(dict[str,str], secret["data"]["data"])
 
-		count = int(data.get("session_count"))
+		count = int(data.get("session_count", '1'))
 		for i in range(1, count + 1):
-			self._sessions.append(data.get(f"session_{i}"))
+			session = data.get(f"session_{i}")
+			if session is None or session == "" or session in self._sessions:
+				session = None
+			self._sessions.append(session)
 			self._api_creds.append((data.get(f"client_id_{i}"), data.get(f"client_secret_{i}")))
 
 

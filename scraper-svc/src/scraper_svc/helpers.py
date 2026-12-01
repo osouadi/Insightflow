@@ -157,7 +157,7 @@ async def insert_comments(session:AsyncSession, job_id:str, parent_id: str | Non
 		comment_count += await insert_comments(session, job_id, comment.id, comment_data)
 	return comment_count + 1
 
-async def update_job_status(session: AsyncSession, job_id: str, job_status: str,error:str | None = None):
+async def update_job_status(session: AsyncSession, job_id: str, job_status: str,error:str | None = None) -> None:
 	j_id = (await session.execute(
 		update(Job)
 		.where(Job.id == job_id)

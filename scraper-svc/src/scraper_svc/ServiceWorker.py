@@ -24,7 +24,6 @@ from scraper_svc.helpers import (
 
 SCRAPE_QUEUE=os.getenv('SCRAPE_QUEUE','scrape-job')
 ANALYSIS_QUEUE=os.getenv("ANALYSIS_QUEUE", 'analyze-job')
-COMMENTS_LIMIT=os.getenv('COMMENTS_LIMIT', "0")
 
 class WorkerData:
 	session: AsyncSession | None
@@ -182,7 +181,7 @@ class ServiceWorker:
 		self.log(f"Scrape SubJob {subjob_id}")
 		job = await get_subjob(data.session, subjob_id)
 		url = valid_post_url(job.url)
-		result = await scrape(url, {'limit': int(COMMENTS_LIMIT)})
+		result = await scrape(url, {'limit': int(g.COMMENTS_LIMIT)})
 		data.data["data"] = normalize_post(result)
 		return WorkerState.SAVE_NORM_DATA
 
