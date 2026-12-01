@@ -17,18 +17,11 @@ export function AuthLayout({
         <div className="relative hidden w-[45%] overflow-hidden lg:flex">
 
           {/* Background image */}
-          <video
+          <img
+            src="/side.webp"
+            alt="Background"
             className="absolute inset-0 h-full w-full object-cover"
-            autoPlay
-            loop
-            muted
-            playsInline
-          >
-            <source
-              src="https://images.shadcnspace.com/assets/video/wave-video-loop.mp4"
-              type="video/mp4"
-            />
-          </video>
+          />
 
 
           {/* Overlay */}

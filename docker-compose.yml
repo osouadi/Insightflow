@@ -162,9 +162,10 @@ services:
       MINIO_PORT: ${MINIO_PORT:-9000}
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
-      BACKUP_PATH: ${BACKUP_PATH:-postgres}
-      POSTGRES_HOST: ${POSTGRES_HOST:-/tmp/backups}
+      BACKUP_PATH: ${BACKUP_PATH:-/tmp/backups}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
       NODE_ENV: ${NODE_ENV:-production}
+      BACKUP_CRON: "${BACKUP_CRON:-0 0 10 * * *}"
     depends_on:
       postgres: { condition: service_healthy }
       minio: { condition: service_healthy }

@@ -148,7 +148,7 @@ export class BackupsService {
 		}
 	}
 
-	@Cron(CronExpression.EVERY_DAY_AT_10AM)
+	@Cron(process.env.BACKUP_CRON || CronExpression.EVERY_DAY_AT_10AM)
 	async handleScheduledBackup() {
 		const currentTime = performance.now();
 		try {

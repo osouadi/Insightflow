@@ -16,9 +16,9 @@ class Settings(BaseSettings):
     embedding_model: str = "all-MiniLM-L6-v2"
 
     # RAG: fetch 20 candidates from pgv ; then rerank and keep the best 8
-    rag_retrieval_k: int = 20
-    rag_context_k: int = 8
-    report_top_k: int = 20
+    rag_retrieval_k: int = 50
+    rag_context_k: int = 15
+    report_top_k: int = 30
 
     worker_concurrency: int = 3
 
