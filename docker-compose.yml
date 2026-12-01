@@ -14,8 +14,6 @@ volumes:
     name: postgres_db
   redis_data:
     name: redis_db
-  redisinsight_data:
-    name: redisinsight_db
   grafana_data:
     name: grafana_db
   minio_data:
