@@ -32,30 +32,35 @@ _This project has been created as part of the 42 curriculum by ymazini, eel-garo
 | GNU Make       | any                                                                | `make --version`         |
 | OpenSSL        | any version that supports the `openssl` commands in the `Makefile` | `openssl version`        |
 | Google Chrome  | latest stable                                                      | —                        |
+| Disk space     | about 12 GB free for the images                                    | `df -h`                  |
+| Internet       | Reddit, OpenRouter, Stripe test mode, Mailtrap, 42 intra           | —                        |
 
 `make up` uses OpenSSL to make a self-signed certificate in `nginx/cert/` if none exists.
 
 ### Setup
 
 ```bash
-git clone <repo-url> ft_transcendence && cd ft_transcendence
+git clone https://github.com/yomazini/ft_transcendence.git ft_transcendence && cd ft_transcendence
 cp .env.example .env
 ```
 
 Fill `.env`. Every `changeme` must get a real value.
 
-| Variable                                                                                            | What                                                                       |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`                                 | database credentials and the connection string for the services            |
-| `JWT_SECRET`                                                                                        | a random value, for example `openssl rand -hex 32`                         |
-| `FORTYTWO_CLIENT_ID`, `FORTYTWO_CLIENT_SECRET`                                                      | from your 42 intra API application                                         |
-| `FORTYTWO_CALLBACK_URL`, `FRONTEND_URL`                                                             | `https://localhost:8080/api/auth/42/callback`, `https://localhost:8080`    |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`                                     | Mailtrap sandbox SMTP                                                      |
-| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_FALLBACK_MODELS`                              | LLM access (optional: without a key, the service writes a built-in report) |
-| `REDDIT_SESSIONS`                                                                                   | Reddit session values for the scraper                                      |
-| `STRIPE_PREMIUM_PRICE_ID`, `STRIPE_EXTRA_PRICE_ID`, `SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                                                 | identify the subscription prices in Stripe and authenticates backend requests to the Stripe API                          |
-| `GRAFANA_ADMIN_PASSWORD`, `MINIO_ROOT_*`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `BACKUP_HMAC_KEY` | admin passwords and backup keys                                            |
-| `HTTP_PORT`                                                                                         | site port, default `8080`                                                  |
+| Variable | What |
+| --- | --- |
+| `NODE_ENV`, `HTTP_PORT`, `DOMAIN_NAME`, `FRONTEND_URL` | `production`, `8080`, `localhost`, `https://localhost:8080` |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `POSTGRES_HOST`, `POSTGRES_PORT` | database credentials and the connection string for the services |
+| `JWT_SECRET` | a random value, for example `openssl rand -hex 32` |
+| `FORTYTWO_CLIENT_ID`, `FORTYTWO_CLIENT_SECRET`, `FORTYTWO_CALLBACK_URL` | from your 42 intra API application; the callback is `https://localhost:8080/api/auth/42/callback` and must match the app's redirect URI |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM` | Mailtrap sandbox SMTP |
+| `SECRET_KEY`, `STRIPE_PREMIUM_PRICE_ID`, `STRIPE_EXTRA_PRICE_ID` | Stripe **test** secret key (`sk_test_...`) and the price IDs of the two plans. Required: without a valid key `stripe-cli` is not healthy and auth-svc does not start. The webhook secret is created by `stripe-cli` and stored in Vault |
+| `SESSION_COUNT`, `REDDIT_SESSION_1`, `REDDIT_SESSION_2`, `REDDIT_CLIENT_ID_1/2`, `REDDIT_CLIENT_SECRET_1/2` | Reddit sessions for the scraper (both sessions are required); the client IDs are optional |
+| `MAX_WORKER`, `POST_LIMIT`, `COMMENTS_LIMIT` | scraper limits, default `5`, `10`, `0` |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_FALLBACK_MODELS` | LLM access for the reports and the RAG answers |
+| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana login |
+| `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_*` | backup storage |
+| `BACKUP_HMAC_KEY`, `BACKUP_PATH`, `BACKUP_CRON`, `LOGIN_FILE` | backup signature key, folder, schedule (default every day at 10:00) |
+| `VAULT_ADDR` | `http://vault:8200` |
 
 `.env` is ignored by git. At start, Vault keeps these secrets, and the services read them from Vault.
 
@@ -81,10 +86,10 @@ Other commands: `make down` (stop, keep the data) · `make clean` (stop and dele
 
 | Member              | Login    | Role(s)                  | Responsibilities                                                                                              |
 | ------------------- | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Youssef Mazini      | yomazini | Tech Lead, Developer, PO | architecture and API contract, gateway-svc, analysis-svc (AI pipeline, RAG), Redis / BullMQ                   |
-| El Mehdi El Garouaz | eel-garo | Developer, PM            | auth-svc (accounts, organizations, roles, 42 OAuth, 2FA, GDPR), auth pages, Prometheus + Grafana, integration |
+| Youssef Mazini      | ymazini | Tech Lead, Developer, PO | architecture and API contract, gateway-svc, analysis-svc (AI pipeline, RAG), Redis / BullMQ                   |
+| El Mehdi El Garouaz | eel-garo | Developer, PM            | auth-svc (accounts, organizations, roles, 42 OAuth, 2FA, GDPR), auth pages, Prometheus + Grafana |
 | Ossama Souadi       | osouadi  | Developer                | database schema and migrations, reporting-svc, analytics dashboard, exports, backups and restore, status page |
-| Elmadani Babkrani   | ebabkran | Developer                | scraper-svc, nginx + ModSecurity WAF, TLS, Vault                                                              |
+| Elmadani Babkrani   | ebabkran | Developer                | scraper-svc, nginx + ModSecurity WAF, TLS, Vault, Redis / BullMQ                                                          |
 | Hamza Khairi        | hkhairi  | Developer                | frontend base and layout, billing, API key page, legal pages, CI                                              |
 
 ## Project Management
@@ -94,7 +99,7 @@ Other commands: `make down` (stop, keep the data) · `make clean` (stop and dele
 - **Reviews:** a teammate reviews each PR before the merge.
 - **Git history:** each member commits their own work on their own branches. Commit messages use `type(scope): message` (for example `feat(auth): …`, `fix(compose): …`).
 - **Communication:** Discord server (daily messages, screenshots of problems, PR links).
-- **Docs:** shared OpenAPI contract (`contracts/openapi.yaml`).
+- **Docs:** OpenAPI documentation generated from the code, served by Swagger at `/api/docs`.
 
 ## Technical Stack
 
@@ -122,7 +127,7 @@ Other commands: `make down` (stop, keep the data) · `make clean` (stop and dele
 ```
 Organization 1 ──< role_and_organization 1 ── 1 User      (role: Admin | Analyst | Viewer; one organization per user)
 Organization 1 ──  0..1 ApiKey ── 1 User                 (one API key per organization)
-Organization 1 ──< Subscription 1 ──< Payment             (plan: Free | Premium | Extra)
+Organization 1 ──  0..1 Subscription                    (plan: Free | Premium | Extra, Stripe subscription)
 Organization 1 ──< Job
 Job          1 ──< SubJob                                (pages of one scraping run)
 Job          1 ──< Comments ──< Comments (replies)       (text, upvotes, sentiment_score, embedding vector(384))
@@ -132,19 +137,18 @@ Backups                                                  (backup files and their
 
 | Table                   | Key fields (type)                                                                                                                                                                                  |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Organization`          | `id` (uuid), `name` (text), `description` (varchar 200), `created_at`                                                                                                                              |
+| `Organization`          | `id` (uuid), `name` (text), `description` (varchar 200), `stripeCustomerId?` (unique), `created_at`                                                                                                                              |
 | `User`                  | `id` (uuid), `email` (unique), `password` (argon2 hash), `two_factor_secret?`, `is_2fa_enabled`, `created_at`                                                                                      |
 | `role_and_organization` | `id`, `user_id` (**unique**: a user is in one organization), `org_id`, `role` (enum)                                                                                                               |
 | `ApiKey`                | `id`, `org_id` (unique), `user_id` (unique), `key_hash` (unique), `prefix`, `label?`, `active`, `created_at`, `last_used_at?`, `revoked_at?`                                                       |
-| `Subscription`          | `id`, `org_id`, `plan` (enum), `status` (Active / Canceled / Expired), `started_at`, `ends_at`, `cancel_at_period_end`                                                                             |
-| `Payment`               | `id`, `org_id`, `subscription_id?`, `plan`, `amount_cents` (int), `currency`, `status` (Pending / Succeeded / Failed), `idempotency_key?` (unique), `provider_reference?` (unique)                 |
-| `Job`                   | `id`, `org_id`, `name`, `target`, `mode` (Keyword / Subreddit / Post / User), `status` (Queued / Scraping / Running / Done / Failed), `updatable` (bool), `customer_persona?` (JSON), `created_at` |
+| `Subscription`          | `id`, `organizationId` (unique), `plan` (enum Free / Premium / Extra), `status`, `stripePriceId`, `stripeSubscriptionId` (unique), `startDate`, `endDate`, `createdAt`, `updatedAt` |
+| `Job`                   | `id`, `org_id`, `name`, `target`, `mode` (Keyword / Subreddit / Post / User), `status` (Queued / Scraping / Running / Done / Failed), `customer_persona?` (JSON), `created_at` |
 | `SubJob`                | `id`, `job_id`, `next_id?` (unique), `url`, `data?` (JSON), `created_at`                                                                                                                           |
 | `Comments`              | `id`, `job_id`, `reddit_id`, `hash` (varchar 64), `text`, `author?`, `upvotes` (int), `sentiment_score?` (float), `parent_id?`, `embedding?` (pgvector), `created_at`, `updated_at`                |
 | `Report`                | `id`, `job_id`, `swot` (JSON), `blue_ocean` (JSON), `sentiment_score?` (float), `conclusion?`, `created_at`                                                                                        |
 | `Backups`               | `id`, `fileName`, `filePath`, `s3Key?`, `fileSize?`, `status` (IN_PROGRESS / SUCCESS / FAILED / RESTORED), `errorMessage?`, `created_at`                                                           |
 
-When an organization is deleted, its memberships, API key, subscriptions, payments, jobs, sub-jobs, comments and reports are also deleted (cascade). Every query on organization data uses the `org_id` from the verified token, never from the request.
+When an organization is deleted, its memberships, API key, subscription, jobs, sub-jobs, comments and reports are also deleted (cascade). Every query on organization data uses the `org_id` from the verified token, never from the request.
 
 ## Features List
 
@@ -183,11 +187,12 @@ When an organization is deleted, its memberships, API key, subscriptions, paymen
 | -------------------------------------------------------------------------------- | ----- | --- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------- |
 | Use a framework for both the frontend and backend                                | Major | 2   | the product needs a rich UI and many APIs              | Next.js; NestJS + FastAPI                                                                                  | all           |
 | An organization system                                                           | Major | 2   | B2B tool: data belongs to a workspace                  | create / edit / delete organization, add / remove members, isolation for each organization                 | Mehdi         |
-| Advanced permissions system                                                      | Major | 2   | some users run jobs, other users only read             | Admin / Analyst / Viewer, user CRUD by Admin, guards, UI changes for each role                             | Mehdi         |
-| Real-time features (WebSockets)                                                  | Major | 2   | the job status changes while the user looks            | Socket.IO, Redis pub/sub, a room for each organization, reconnection                                       | Youssef       |
+| Advanced permissions system                                                      | Major | 2   | some users run jobs, other users only read             | Admin / Analyst / Viewer, user CRUD by Admin, guards, UI changes for each role                             | Mehdi, Youssef, Madani        |
+| Real-time features (WebSockets)                                                  | Major | 2   | the job status changes while the user looks            | Socket.IO, Redis pub/sub, a room for each organization, reconnection                                       | Youssef, Madani       |
 | Complete RAG system                                                              | Major | 2   | main feature: ask questions about the collected data   | pgvector similarity search + LLM answers with citations                                                    | Youssef       |
 | WAF / ModSecurity (hardened) + HashiCorp Vault                                   | Major | 2   | public entry point and many API keys                   | nginx ModSecurity CRS; Vault AppRole and a policy for each service                                         | Madani        |
 | Monitoring system with Prometheus and Grafana                                    | Major | 2   | 10+ containers to watch                                | exporters, `/metrics`, provisioned dashboards, alert rules, Grafana login                                  | Mehdi         |
+| A public API with a secured API key, rate limiting and documentation                | Major | 2   | customers can use their data from their own tools      | API key per organization (hashed), nginx rate limit (429), Swagger at `/api/docs`; GET / POST / PUT / DELETE `/api/jobs`, `/api/reports/:id`, `/api/rag/query` | Youssef, Mehdi, Hamza, Madani |
 | Advanced analytics dashboard with data visualization                             | Major | 2   | users must see the trends in the data                  | Recharts line / bar / pie charts, live updates, CSV / XLSX / JSON export, date range and sentiment filters | Ossama        |
 | Remote authentication with OAuth 2.0                                             | Minor | 1   | students log in with 42                                | Passport 42 strategy                                                                                       | Mehdi         |
 | Complete 2FA system                                                              | Minor | 1   | protect Admin accounts                                 | TOTP (otplib), QR code setup, code at login and at 42 login, disable with a code                           | Mehdi         |
@@ -230,4 +235,4 @@ When an organization is deleted, its memberships, API key, subscriptions, paymen
 
 ### How AI was used
 
-We used AI as a learning aid: it explained concepts, suggested what to read first, discussed best practices with us and helped us find gaps in our knowledge. This covered NestJS, FastAPI, Prometheus, Vault and Docker. correct some mis-information and create Skills that we use in the llm tasks in analysis
+We used AI as a learning aid: it explained concepts, suggested what to read first, discussed best practices with us and helped us find gaps in our knowledge. This covered NestJS, FastAPI, Prometheus, Vault and Docker. AI also helped us correct some wrong information we had, and we used it to write the prompt skills in `analysis-svc/skills/` (SWOT, Blue Ocean, RAG follow-up, data sufficiency, feature suggestions) that the analysis service sends to the LLM, and this `README.md` file.
