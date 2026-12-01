@@ -17,6 +17,7 @@ async def lifespan(app: FastAPI):
 		g.db.init_database(g.settings.get_database_url())
 		g.session.init_session_manager()
 		g.logger.info("Max posts is: %d", int(g.LIMIT))
+		g.logger.info("Max post comments is: %d", int(g.COMMENTS_LIMIT))
 		scraper = ServiceWorker()
 		workers = [
 			asyncio.create_task(scraper.start()),
@@ -32,7 +33,7 @@ async def lifespan(app: FastAPI):
 			work.cancel()
 		await asyncio.gather(*workers, return_exceptions=True)
 		
-		g.db.close()
+		await g.db.close()
 		await g.events.close()
 	
 app = FastAPI(lifespan=lifespan)
