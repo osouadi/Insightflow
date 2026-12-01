@@ -5,7 +5,8 @@ KEY := $(CERT_DIR)/server.key
 CERT := $(CERT_DIR)/server.pem
 s ?=
 
-.PHONY: up down clean cleardb exec logs ps re
+.PHONY: up down clean cleardb exec logs ps re recover
+
 
 up: $(CERT)
 	$(COMPOSE) up -d --build

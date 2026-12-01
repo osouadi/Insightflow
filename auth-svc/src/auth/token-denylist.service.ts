@@ -40,6 +40,6 @@ export class TokenDenylist {
 		const value = await this.redis.get(revKey);
 		if (value === null) { return false;}
 		const revokedAt = Number(value);
-		return iat < revokedAt; 
+		return iat <= revokedAt; 
 	}
 }

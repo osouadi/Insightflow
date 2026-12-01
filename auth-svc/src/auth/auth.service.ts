@@ -392,6 +392,9 @@ export class AuthService {
 		if (payload.purpose !== 'reset') {
 			throw new UnauthorizedException('Invalid reset token');
 		}
+		if (await this.denylist.isRevoked(payload.sub, payload.iat)) {
+			throw new UnauthorizedException('Reset link already used');
+		}
 
 		const hash = await argon.hash(dto.new_password);
 
@@ -405,6 +408,7 @@ export class AuthService {
 			}
 			throw error;
 		}
+		await this.denylist.revokeUser(payload.sub);
 
 		this.metrics.passwordChanges.inc({ kind: 'reset' })
 		
