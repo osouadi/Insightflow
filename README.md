@@ -86,10 +86,10 @@ Other commands: `make down` (stop, keep the data) · `make clean` (stop and dele
 
 | Member              | Login    | Role(s)                  | Responsibilities                                                                                              |
 | ------------------- | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Youssef Mazini      | ymazini | Tech Lead, Developer, PO | architecture and API contract, gateway-svc, analysis-svc (AI pipeline, RAG), Redis / BullMQ                   |
+| Youssef Mazini      | ymazini | Tech Lead, Developer | architecture and API contract, gateway-svc, analysis-svc (AI pipeline, RAG), Redis / BullMQ                   |
 | El Mehdi El Garouaz | eel-garo | Developer, PM            | auth-svc (accounts, organizations, roles, 42 OAuth, 2FA, GDPR), auth pages, Prometheus + Grafana |
+| Elmadani Babkrani   | ebabkran | Developer, PO                | scraper-svc, nginx + ModSecurity WAF, TLS, Vault, Redis / BullMQ                                                          |
 | Ossama Souadi       | osouadi  | Developer                | database schema and migrations, reporting-svc, analytics dashboard, exports, backups and restore, status page |
-| Elmadani Babkrani   | ebabkran | Developer                | scraper-svc, nginx + ModSecurity WAF, TLS, Vault, Redis / BullMQ                                                          |
 | Hamza Khairi        | hkhairi  | Developer                | frontend base and layout, billing, API key page, legal pages, CI                                              |
 
 ## Project Management
@@ -200,16 +200,17 @@ When an organization is deleted, its memberships, API key, subscription, jobs, s
 | GDPR compliance features                                                         | Minor | 1   | users own their data                                   | export my data, delete with password confirmation, confirmation emails                                     | Mehdi         |
 | Sentiment analysis for user-generated content                                    | Minor | 1   | sentiment trends for each job                          | VADER on each comment, average for each report                                                             | Youssef       |
 | Health check and status page system with automated backups and disaster recovery | Minor | 1   | the team must see failures and recover data            | Gatus status page, Docker health checks, daily backups to MinIO, `make recover`                            | Ossama        |
+|  Support for additional browsers | Minor | 1   | To allow users to access and use the application across Chrome, FireFox, Brave.             | Used `Next.js` to develop a web application that supports multiple modern browsers.                            | All        |
 
 ### Point calculation
 
 |                                               | Count      | Points      |
 | --------------------------------------------- | ---------- | ----------- |
 | Major modules                                 | 9 × 2      | 18          |
-| Minor modules                                 | 6 × 1      | 6           |
-| **Total claimed**                             | 15 modules | **24**      |
+| Minor modules                                 | 7 × 1      | 7           |
+| **Total claimed**                             | 16 modules | **25**      |
 | Necessary to pass                             |            | 14          |
-| Bonus (only if the mandatory part is perfect) | 24 − 14    | 10 (max 25) |
+| Bonus (only if the mandatory part is perfect) | 25 − 14    | 11 (max 25) |
 
 **Modules of choice:** none. All modules above are from the subject's list.
 
