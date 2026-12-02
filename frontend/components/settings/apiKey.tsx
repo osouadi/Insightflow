@@ -161,7 +161,7 @@ export default function ApiKey({ orgId }: { orgId: string }) {
                             variant="outline"
                             onClick={handleRevoke}
                             disabled={loading}
-                            className="rounded-xl border-red-200 bg-white px-5 font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-red-500/20 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:hover:text-red-300"
+                            className="bg-gradient-to-r from-orange-500 via-orange-400 to-amber-500 font-medium text-white shadow-sm shadow-orange-500/20 hover:from-orange-600 hover:via-orange-500 hover:to-amber-600 dark:text-zinc-950"
                         >
                             <span className="text-white">
                                 {loading ? "Revoking..." : "Revoke key"}
@@ -171,7 +171,7 @@ export default function ApiKey({ orgId }: { orgId: string }) {
                         <Button
                             onClick={handleGenerate}
                             disabled={loading}
-                            className="rounded-xl bg-gradient-to-r text-white from-orange-500 via-orange-400 to-amber-500 px-5 font-medium text-white shadow-sm shadow-orange-500/20 transition-all hover:from-orange-600 hover:via-orange-500 hover:to-amber-600 hover:shadow-md hover:shadow-orange-500/25 dark:text-zinc-950"
+                            className="bg-gradient-to-r from-orange-500 via-orange-400 to-amber-500 font-medium text-white shadow-sm shadow-orange-500/20 hover:from-orange-600 hover:via-orange-500 hover:to-amber-600 dark:text-zinc-950"
                         >
                             <span className="text-white">
                                 {loading ? "Generating..." : "Generate API key"}
