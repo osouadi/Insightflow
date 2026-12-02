@@ -141,8 +141,31 @@ export default function TermsPage() {
           </List>
           <p>We may suspend or delete an account that breaks these rules.</p>
         </Section>
+        <Section n={7} title="Subscriptions, cancellation and refunds">
+          <p>
+            Organization Admins may cancel their subscription at any time.
+            Upon cancellation, the organization will automatically return
+            to the Free plan, and all Free plan limitations will apply.
+            InsightFlow will not charge any cancellation fees or future
+            subscription payments for the canceled subscription.
+          </p>
+          <p>
+            InsightFlow does not currently support automated refund
+            processing. Canceling a subscription does not automatically
+            result in a refund for previous payments.
+          </p>
+          <p>
+            If you experience any billing errors, incorrect charges or
+            payment-related issues, please contact our support team
+            at <Mail /> for assistance.
+          </p>
+          <p>
+            Nothing in this policy limits any refund rights provided
+            by applicable law.
+          </p>
+        </Section>
 
-        <Section n={7} title="Third-party content and services">
+        <Section n={8} title="Third-party content and services">
           <List>
             <li>
               Reddit content belongs to its authors and is subject to
@@ -163,7 +186,7 @@ export default function TermsPage() {
           </List>
         </Section>
 
-        <Section n={8} title="AI-generated reports">
+        <Section n={9} title="AI-generated reports">
           <p>
             Reports and chat answers are produced automatically and may be
             wrong, incomplete or biased. They are not professional, financial
@@ -172,7 +195,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section n={9} title="Your data">
+        <Section n={10} title="Your data">
           <p>
             How we collect, use, keep and delete personal data is described
             in our Privacy Policy. You can export your data and delete your
@@ -180,7 +203,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section n={10} title="Availability">
+        <Section n={11} title="Availability">
           <p>
             The Service is a student project hosted for learning and
             evaluation. It is provided &quot;as is&quot;, may be interrupted,
@@ -189,7 +212,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section n={11} title="Liability">
+        <Section n={12} title="Liability">
           <p>
             To the extent allowed by law, the team is not liable for any
             indirect loss, loss of data or loss of profit resulting from
@@ -197,7 +220,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section n={12} title="Ending your use">
+        <Section n={13} title="Ending your use">
           <p>
             You can stop using the Service and delete your account at any
             time. We may close accounts that break these Terms, or when
@@ -205,7 +228,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section n={13} title="Changes to these Terms">
+        <Section n={14} title="Changes to these Terms">
           <p>
             We may update these Terms. The version number and date at the
             top will change; important changes are announced on the Service.
@@ -213,7 +236,7 @@ export default function TermsPage() {
           </p>
         </Section>
 
-        <Section n={14} title="Contact">
+        <Section n={15} title="Contact">
           <p>
             Questions about these Terms: <Mail />.
           </p>
