@@ -16,6 +16,10 @@ async def lifespan(app: FastAPI):
 		g.settings.init_settings()
 		g.db.init_database(g.settings.get_database_url())
 		g.session.init_session_manager()
+		limit = int(g.LIMIT)
+		comment_limit = int(g.COMMENTS_LIMIT)
+		if limit < 1 or comment_limit < 0:
+			raise RuntimeError("POSTS_LIMIT and COMMENT_LIMIT should be positive values")
 		g.logger.info("Max posts is: %d", int(g.LIMIT))
 		g.logger.info("Max post comments is: %d", int(g.COMMENTS_LIMIT))
 		scraper = ServiceWorker()
@@ -26,6 +30,7 @@ async def lifespan(app: FastAPI):
 	except Exception as e:
 		g.logger.error("[%s]: %s", type(e).__name__, e)
 		g.logger.error("Shutting down...")
+		raise
 	finally:
 		if scraper:
 			await scraper.stop()
