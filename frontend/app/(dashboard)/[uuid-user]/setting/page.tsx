@@ -174,11 +174,11 @@ export default function SettingsProfile() {
 
 					{/* Avatar */}
 					<div className="mt-6 flex items-center gap-4">
-						<div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-orange-500 via-orange-400 to-amber-500 text-lg font-semibold text-white">
+						<div className="flex p-4 items-center justify-center rounded-full bg-gradient-to-r from-orange-500 via-orange-400 to-amber-500 text-lg font-semibold text-white">
 							{initials}
 						</div>
 
-						<div>
+						<div className="-ml-4 sm:ml-2">
 							<p className="font-medium text-zinc-900 dark:text-zinc-100">{currentEmail}</p>
 
 							<p className="text-sm text-zinc-600 dark:text-zinc-300">Your account</p>
