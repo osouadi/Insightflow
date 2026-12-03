@@ -398,7 +398,7 @@ export default function SettingsProfile() {
 					{exportError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{exportError}</p>}
 					{exportNotice && <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">{exportNotice}</p>}
 
-					<div className="flex justify-end [&_button]:rounded-xl">
+					<div className="flex justify-end [&_button]:rounded-xl [&_button]:bg-gradient-to-r [&_button]:from-orange-500 [&_button]:via-orange-400 [&_button]:to-amber-500 [&_button]:text-white [&_button]:hover:from-orange-600 [&_button]:hover:via-orange-500 [&_button]:hover:to-amber-600">
 						<Button variant="outline" onClick={handlexport} disabled={exporting}>
 							<Download className="h-4 w-4" />
 							{exporting ? "Preparing..." : "Export my data"}
