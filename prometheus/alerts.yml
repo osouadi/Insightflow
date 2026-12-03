@@ -1,14 +1,10 @@
 # Alert rules — visible in Grafana: https://grafana.localhost:8080/alerting/list (inactive → pending → firing).
-# Checked every evaluation_interval (15 s). `for:` = how long the condition must stay
-# true before the alert fires, so a 1-second blip does not fire anything.
 groups:
   - name: ft_transcendence
     rules:
       # A target stopped answering. Demo: docker stop auth-svc, wait ~1 minute.
-      # gateway, reporting, analysis and scraper are excluded until they expose /metrics
-      # (GitHub issue "Monitoring: every service exposes /metrics"); then use `up == 0`.
       - alert: ServiceDown
-        expr: up{job!~"gateway-svc|reporting-svc|analysis-svc|scraper-svc"} == 0
+        expr: up == 0
         for: 1m
         labels: { severity: critical }
         annotations:
