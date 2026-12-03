@@ -7,7 +7,7 @@ from scraper_svc.helpers import BadJobError
 from typing import cast
 
 HEADERS = {
-	"User-Agent": "linux:ft-transcendence-scrape:v0.1",
+	"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
 	"Accept": "application/json",
 }
 
@@ -68,14 +68,14 @@ class SessionBucket:
 		expired = self._expires -  monotonic()
 		if expired < 60 and not self._authenticate():
 			raise BadJobError("can't re-authenticate")
-		response = requests.get(path, params=query, headers={**HEADERS, "Authorization": f"Bearer {self._api_token}"}, impersonate="chrome")
+		response = requests.get(path, params=query, headers={**HEADERS, "Authorization": f"Bearer {self._api_token}"}, impersonate=g.BROWSER)
 		headers = response.headers
 		self._extract_limits(headers)
 			
 		return response
 
 	def send_request_session(self, path: str, query: dict) -> Response:
-		response = requests.get(path, params=query, headers=HEADERS, cookies={'reddit_session': self._session}, impersonate="chrome")
+		response = requests.get(path, params=query, headers=HEADERS, cookies={'reddit_session': self._session}, impersonate=g.BROWSER)
 		headers = response.headers
 		self._extract_limits(headers)
 		return response

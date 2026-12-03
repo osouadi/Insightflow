@@ -54,8 +54,8 @@ Fill `.env`. Every `changeme` must get a real value.
 | `FORTYTWO_CLIENT_ID`, `FORTYTWO_CLIENT_SECRET`, `FORTYTWO_CALLBACK_URL` | from your 42 intra API application; the callback is `https://localhost:8080/api/auth/42/callback` and must match the app's redirect URI |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM` | Mailtrap sandbox SMTP |
 | `SECRET_KEY`, `STRIPE_PREMIUM_PRICE_ID`, `STRIPE_EXTRA_PRICE_ID` | Stripe **test** secret key (`sk_test_...`) and the price IDs of the two plans. Required: without a valid key `stripe-cli` is not healthy and auth-svc does not start. The webhook secret is created by `stripe-cli` and stored in Vault |
-| `SESSION_COUNT`, `REDDIT_SESSION_1`, `REDDIT_SESSION_2`, `REDDIT_CLIENT_ID_1/2`, `REDDIT_CLIENT_SECRET_1/2` | Reddit sessions for the scraper (both sessions are required); the client IDs are optional |
-| `MAX_WORKER`, `POST_LIMIT`, `COMMENTS_LIMIT` | scraper limits, default `5`, `10`, `0` |
+| `SESSION_COUNT`, `REDDIT_SESSION_1`, `REDDIT_SESSION_2`, `REDDIT_CLIENT_ID_1/2`, `REDDIT_CLIENT_SECRET_1/2` | Reddit sessions for the scraper ; the client IDs are optional |
+| `MAX_WORKER`, `POST_LIMIT`, `COMMENTS_LIMIT` `BROWSER` | scraper limits and browser, default `5`, `10`, `0` `safari` |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_FALLBACK_MODELS` | LLM access for the reports and the RAG answers |
 | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana login |
 | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_*` | backup storage |
